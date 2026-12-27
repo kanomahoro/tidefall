@@ -36,6 +36,7 @@
 - Boss HUD 统一布局：HP 文本、皇冠与顺位徽章由 `bossHUDLayout` 计算并加小型名牌底板，徽章移到 HP 右侧并与底板留 `4px` 间距；漩涡母体精灵 `92 → 78px`，改在棋盘第 3/4 行之间按画家顺序绘制，前景锚点/汐师不再被遮挡。
 - 主菜单退出改为 `Game.quitRequested` → `Game.Update` 返回 `ebiten.Termination`，保存设置与停止 BGM 后优雅退出（QA 巡检仍保留独立自动退出）。
 - 每日/教程/主菜单按钮与卡片底部提示留白：主菜单主标题 `r.Y+1`、副标题 `r.Y+14`；奖励卡提示 `H-21`、避风港/神龛提示 `H-25`。
+- 排版与窄栏布局：战斗/每日/教程右栏改用 `rightPanelTips` 与 `modeLinesFor` 人工短句/显式分行（配合 `TestRightPanelCopyFits` 约束 82px 宽度）；战斗左栏底提示缩短为 `点卷轴施放，不占行动`（原宽 144px 超出 138px 限宽，新文案 120px 留足 10px 右边距）；教程左栏用 `LeftHeader()` 输出两行目标标题与均衡说明；避风港/神龛刻印服务描述改为 `（需选棋子与槽位）`、服务卡加高到 `200`；暂停面板加高到 `230` 并下移底部提示；每日结算按钮上移/提示留白；奖励页“跳过”按钮上移；通关页面板加宽到 `W=448` 并缩短无尽说明；失败结算长句改写；舰队描述显式分行并消除专有名词/孤字断行。
 
 ### Removed
 
@@ -43,6 +44,7 @@
 
 ### Fixed
 
+- 修复多场景文字排版问题：战斗左栏底提示 `点击卷轴施放 · 不占行动` 超出 148px 面板，改为 `点卷轴施放，不占行动` 并约束左栏文案 ≤128px；右栏提示 `点击高亮格行动` / `Space 结束回合` 超出 82px 宽度，缩短为 `点高亮格行动` / `Space 结束`；战斗/每日/教程右栏消除 `Space 结束回 / 合。`、`Z 可撤 / 销。`、`提示` 拆字与上下文指令孤行；教程左栏不再拆开 `第 1/3 关` 或留下 `本关。` 孤行；避风港右卡消除 `位）` 断行，神龛长描述不再压到“点击选择”，舰队/图鉴解锁卡消除“沉 / 船余烬”与“释 / 放。”等断词；暂停提示不再紧贴按钮与面板底边；每日结算覆盖层、奖励页底栏提示留白；修复通关页三个按钮左右超出面板 6px（面板加宽到 448px）；失败结算与通关页长句不再被截断成省略号。
 - 修复设置页左上角“← 返回 Esc”、按钮文字及页面底部提示发虚：半像素文字坐标导致像素字体被重采样，现统一整数像素绘制；透明 Ghost 按钮在复杂海图上改为深色半透明底，底栏提示使用不透明 `ColMuted` + 1px 暗影；同时覆盖棋盘序列徽章数字、召唤提示、居中卡片标题与 Toast 等全部场景文本。
 - 修复 5 处 `vector.FillPath/StrokePath` 漏设 `ColorScale` 导致纯白遮挡：`ui.go` 的菱形填充/描边与虚线箭头、`board.go` 的实线箭头与 `IntentLeapPush` 弧线现在均按传入颜色渲染（水域微光、筑高高亮与意图预览恢复正常透明度/颜色）。
 - 修复 Boss HP/皇冠与顺位徽章重叠（裂礁巨钳、漩涡母体、渊潮之眼）；修复漩涡母体精灵过大遮挡周围单位。
@@ -67,9 +69,9 @@
 
 ### Docs
 
-- 更新 `assets/ASSETS_INDEX.md`、`README.md` 与 `docs/HANDOFF.md` 的背景素材清单、来源说明与“全幅背景非透明抠图”表述；移除旧 `keyart` 引用，记录新验证结果与 80 个测试函数。
-- `AGENTS.md` 补充 `vg.FillPath` / `vg.StrokePath`、`drawBackdrop`、`cardPanelFill`、文字整数像素对齐/底栏提示约定与优雅退出的实现约定，并更新测试资产数量。
-- 覆盖 `docs/screenshots/` 全部 24 张 QA 截图（主界面、舰队、海图、战斗/预览/结算、奖励、刻印、避风港、每日、图鉴、设置、教程、三 Boss 等）。
+- 更新 `assets/ASSETS_INDEX.md`、`README.md` 与 `docs/HANDOFF.md` 的背景素材清单、来源说明与“全幅背景非透明抠图”表述；移除旧 `keyart` 引用，记录新验证结果与 85 个测试函数。
+- `AGENTS.md` 补充 `vg.FillPath` / `vg.StrokePath`、`drawBackdrop`、`cardPanelFill`、文字整数像素对齐/底栏提示、窄栏文案宽度测试约定与优雅退出的实现约定，并更新测试资产数量。
+- 覆盖 `docs/screenshots/` 全部 27 张 QA 截图（在主界面、舰队、海图、战斗/预览/结算、奖励、刻印、避风港、每日、图鉴、设置、教程、三 Boss 基础上新增通关页、潮汐神龛与失败结算）。
 - 同步更新 `docs/RULES.md`、`docs/HANDOFF.md`、`README.md`、`AGENTS.md` 与 `docs/screenshots/` 验收截图。
 - 移除根目录两份历史归档（原设计文档与原始素材压缩包），清理 `AGENTS.md`、`README.md`、`CHANGELOG.md`、`docs/RULES.md`、`docs/HANDOFF.md`、`assets/ASSETS_INDEX.md` 中的对应引用；运行时素材保留在 `assets/`。
 - 初始化本地 Git 仓库（`main` 分支）：添加 `.gitignore`（忽略 `dist/`、临时文件与本地 replays），首次基线提交纳入源码、`assets/`（含字体）、`docs/` 与 Windows 资源 `.syso`；同步更新 `AGENTS.md`、`README.md`、`docs/HANDOFF.md` 中的仓库状态说明。
@@ -78,9 +80,9 @@
 
 ### Verification
 
-- `go test -count=1 ./...`（80 个 Test 函数）、`go test -race -count=1 ./...` 全绿；`go vet ./...` 无告警；`TestFontGlyphCoverage` 通过；`TestEmbeddedAssetsDecode` 确认 40 PNG 且旧 keyart 已移除；`TestSnapTextOrigin` 覆盖文字整数像素取整。
-- `bash scripts/build.sh` 生成双平台单文件产物：`dist/tidefall.exe` 28,698,112 字节、`dist/tidefall-linux-amd64` 27,943,175 字节。
-- `bash scripts/qa_tour.sh /tmp/opencode/qa-text-crisp` 与零 CGo 最终二进制巡检（`TIDEFALL_QA_TOUR=/tmp/opencode/qa-text-final ./dist/tidefall-linux-amd64 ...`）均 `exit=0`，各产出 24 张 PNG；目视确认 F1 颜色、Boss HUD/漩涡遮挡、设置页左上角/底栏及全部页面文字清晰无发虚、Toast 与底色正常、主菜单与卡片留白/背景接入正常，最终截图已同步 `docs/screenshots/` 与 README 引用截图。
+- `go test -count=1 ./...`（85 个 Test 函数）、`go test -race -count=1 ./...` 全绿；`go vet ./...` 无告警；`TestFontGlyphCoverage` 通过；`TestEmbeddedAssetsDecode` 确认 40 PNG 且旧 keyart 已移除；`TestSnapTextOrigin`、`TestRightPanelCopyFits`、`TestBattlePanelCopyFits`、`TestRewardCardCopyFits`、`TestFleetDescriptionsFitCards`、`TestServiceCopyFitsCards` 覆盖文字取整、左右栏文案与卡片描述宽度。
+- `bash scripts/build.sh` 生成双平台单文件产物：`dist/tidefall.exe` 28,704,256 字节、`dist/tidefall-linux-amd64` 27,951,367 字节。
+- `bash scripts/qa_tour.sh /tmp/opencode/qa-overflow` 与零 CGo 最终二进制巡检（`TIDEFALL_QA_TOUR=/tmp/opencode/qa-overflow-final2 ./dist/tidefall-linux-amd64 ...`）均 `exit=0`，各产出 27 张 PNG；目视确认战斗左栏 `点卷轴施放，不占行动` 不再越过 148px 面板、左右栏短句、教程左栏、避风港/神龛卡片、暂停/每日结算/奖励页间距、通关页按钮与失败结算长句、设置页左上角/底栏均清晰无发虚/无重叠，最终截图已同步 `docs/screenshots/` 与 README 引用截图。
 - 早期验收：`go test ./...`（76 个 Test 函数）与 `go test -race ./...` 全绿；`go vet ./...` 无告警。
 - 早期验收：`bash scripts/build.sh` 生成双平台单文件产物；`bash scripts/qa_tour.sh /tmp/opencode/qa-accept-final` 真实窗口巡检 `exit=0` 并目视核对 24 张截图。
 

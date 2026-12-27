@@ -125,6 +125,7 @@ func (s *tutorialScene) loadLevel(level int) {
 	host.headerFn = func(h *sandboxHost) string {
 		return fmt.Sprintf("1 分钟上手 · 第 %d/3 关 · %s\n%s", level, def.title, def.hint)
 	}
+	host.leftHeader = fmt.Sprintf("第 %d/3 关\n%s", level, def.title)
 	host.onOutcome = func(o core.Outcome) {
 		if s.state != "playing" {
 			return
@@ -309,7 +310,7 @@ func (s *tutorialScene) Draw(g *Game, dst *ebiten.Image) {
 	if solved {
 		msg := "做得好！继续下一关，或重试本关。"
 		if s.level >= 3 {
-			msg = "三关全部完成：坍塌、意图与潮汐规则都已掌握，可以启航了。"
+			msg = "三关完成：坍塌、意图与潮汐规则都已掌握，可以启航了。"
 		}
 		a.DrawParagraph(dst, msg, 186, 212, 324, 12, 15, ColCream)
 	} else {

@@ -13,6 +13,7 @@ type sandboxHost struct {
 	allowEnd    bool
 	allowScroll bool
 	headerFn    func(h *sandboxHost) string
+	leftHeader  string
 	onOutcome   func(core.Outcome)
 	onLimit     func()
 	onAnimDone  func()
@@ -68,6 +69,9 @@ func (h *sandboxHost) Header() string {
 	}
 	return ""
 }
+
+// LeftHeader optionally overrides the narrow left-panel title line.
+func (h *sandboxHost) LeftHeader() string { return h.leftHeader }
 func (h *sandboxHost) OnOutcome(o core.Outcome) {
 	if h.onOutcome != nil {
 		h.onOutcome(o)

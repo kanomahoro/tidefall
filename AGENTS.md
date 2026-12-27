@@ -37,7 +37,7 @@ bash scripts/build.sh
 # 仅重新生成 Windows 图标/DPI 清单资源
 REGEN_ICON=1 bash scripts/build.sh
 
-# 真实 Ebitengine 窗口 + 合成点击巡检（自动退出，输出 24 张 PNG）
+# 真实 Ebitengine 窗口 + 合成点击巡检（自动退出，输出 27 张 PNG）
 bash scripts/qa_tour.sh dist/qa
 ```
 
@@ -103,6 +103,7 @@ internal/game/vg       仅 UI 层使用的矢量 float 包装（不要引入 cor
 - 颜色/按钮/面板请复用 `ui.go` 与调色板（`Col*`）；矢量绘制优先经 `internal/game/vg` 包装（它接受 int/float32/float64 混用）。路径填充/描边必须走 `vg.FillPath` / `vg.StrokePath`（内部已设置 `ColorScale`），直接调用 `vector.FillPath` / `vector.StrokePath` 时也必须自行设置 `DrawPathOptions.ColorScale`，否则默认会画成纯白。
 - 全屏背景统一用 `drawBackdrop`（带图片缺失回退纯色）；可选项卡片统一用 `cardPanelFill()`，避免各页面透明度与回退行为漂移。
 - 所有 UI 文本必须走 `Assets.DrawText` / `DrawTextShadowed`（内部统一取整到整数像素，像素字体在 .5 坐标会发虚）；底栏提示使用不透明 `ColMuted` + `DrawTextShadowed`，不要在复杂背景上使用低透明度提示字；Toast 底板用 `toastPanelRect` 保证整数坐标。
+- 窄栏（战斗右栏 82px、左栏 128px 可用宽等）禁止依赖自由折行，必须使用人工短句/显式分行并用 `TextWidth` 单测约束每行宽度；修改卡片描述后跑 `TestRightPanelCopyFits`、`TestBattlePanelCopyFits`、`TestRewardCardCopyFits`、`TestFleetDescriptionsFitCards`、`TestServiceCopyFitsCards` 与全量 QA 截图。
 
 ### 4.4 资源、字体与嵌入
 
@@ -137,14 +138,14 @@ internal/game/vg       仅 UI 层使用的矢量 float 包装（不要引入 cor
 6. 如果改了可交付代码/资源：`bash scripts/build.sh` 成功产出 `dist/tidefall.exe` 与 `dist/tidefall-linux-amd64`。
 7. 如果改了 UI/布局/输入/动画：`bash scripts/qa_tour.sh dist/qa` 正常 `exit 0` 并检查相关截图；必要时同步 `docs/screenshots/`。
 
-当前测试资产（v1.0.0 基线 + 验收修复 + v1.0 修复与视觉升级，共 80 个 Test 函数）：
+当前测试资产（v1.0.0 基线 + 验收修复 + v1.0 修复与视觉升级，共 85 个 Test 函数）：
 
 - `cmd/tidefall`：WSL 检测与窗口标题回退、默认中文标题。
 - `internal/core`：规则内核（含 12 个必测边界 + 遗物/卷轴/Boss 机制）。
 - `internal/enemy`：意图规划、召唤延后、嗜水/推挤距离、蟹移动。
 - `internal/run`：流程/存档/解锁/奖励兜底、随机 Bot 全状态机、三个 Boss 的脚本化通关测试（`boss_test.go`）。
 - `internal/puzzle`：确定性、BFS 校验、兜底模板。
-- `internal/game`：教程三关真实规则流程、字体缺字检查、嵌入资源/音频解码（40 PNG / 16 SFX / 2 BGM）、主菜单续档、优雅退出与文字整数像素对齐测试。
+- `internal/game`：教程三关真实规则流程、字体缺字检查、嵌入资源/音频解码（40 PNG / 16 SFX / 2 BGM）、主菜单续档、优雅退出、文字整数像素对齐、窄栏文案与卡片描述宽度测试。
 
 已知边界与取舍（详见 `docs/HANDOFF.md`）：
 

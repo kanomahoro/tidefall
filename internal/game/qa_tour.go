@@ -356,6 +356,45 @@ func buildQASteps() []qaStep {
 	add("24_after_enemy_turn", 150, func(t *qaTour, g *Game) {
 		// Wait for the enemy phase and new-round animations to finish.
 	})
+	// 25. Run victory screen (checks widened panel vs. three buttons and long copy).
+	add("25_run_victory", 5, func(t *qaTour, g *Game) {
+		if g.run == nil {
+			return
+		}
+		r := g.run
+		r.Act, r.Cycle, r.Endless = 3, 0, false
+		r.BattlesWon, r.Hull, r.HullMax = 12, 4, 5
+		g.SetScene(newRunVictoryScene(g))
+	})
+	// 26. Shrine screen with long service descriptions.
+	add("26_shrine", 5, func(t *qaTour, g *Game) {
+		if g.run == nil {
+			return
+		}
+		r := g.run
+		r.Act, r.Phase = 2, run.PhaseShrine
+		r.Services = []run.ServiceOption{
+			{
+				Kind: run.ServiceScroll, Enabled: true, Title: "潮汐术 · 换位漩涡",
+				Desc: "互换场上任意 2 枚存活棋子（敌我均可，不触发浮雷）。（当前携带 0/2，不占行动次数）",
+				Icon: "scrolls/scroll_swap.png",
+			},
+			{
+				Kind: run.ServiceCurse, Enabled: true, Title: "献祭 1 点船壳 · 贪潮基座",
+				Desc: "锚卫筑高可额外选择相邻 2 格同步抬升；但每次筑高后锚卫脚下地形降 1 级（非潮汐，可被护盾抵挡）。（Hull -1，换取此诅咒遗物）",
+				Icon: "relics/relic_curse.png",
+			},
+		}
+		g.SetScene(newServiceScene(g))
+	})
+	// 27. Defeat result screen with long failure copy.
+	add("27_result_defeat", 5, func(t *qaTour, g *Game) {
+		res := &run.BattleResult{
+			Outcome: core.Defeat, Reason: "船壳耗尽", NodeType: run.NodeElite,
+			EncounterName: "回声浅湾", Act: 2, Hull: 0, HullMax: 5, ShellsBanked: 12,
+		}
+		g.SetScene(newResultScene(g, res))
+	})
 	return steps
 }
 

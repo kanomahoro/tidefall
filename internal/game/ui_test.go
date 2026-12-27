@@ -1,11 +1,14 @@
 package game
 
 import (
+	"fmt"
 	"math"
 	"strings"
 	"testing"
 	"unicode/utf8"
 
+	"tidefall/internal/core"
+	"tidefall/internal/relic"
 	"tidefall/internal/run"
 )
 
@@ -74,6 +77,164 @@ func TestSnapTextOrigin(t *testing.T) {
 		}
 		if x != math.Trunc(x) || y != math.Trunc(y) {
 			t.Errorf("%s: origin is not integer: (%.2f, %.2f)", tc.name, x, y)
+		}
+	}
+}
+
+func TestRightPanelCopyFits(t *testing.T) {
+	a, err := NewAssets()
+	if err != nil {
+		t.Fatal(err)
+	}
+	const maxW = 82.0
+	check := func(label string, lines []string, maxLines int) {
+		if len(lines) == 0 || len(lines) > maxLines {
+			t.Errorf("%s: got %d lines, want 1..%d", label, len(lines), maxLines)
+		}
+		for _, ln := range lines {
+			if ln == "" {
+				t.Errorf("%s: empty line", label)
+				continue
+			}
+			if w := a.TextWidth(ln, 12); w > maxW+0.01 {
+				t.Errorf("%s: %q is %.1fpx wide, max %.1f", label, ln, w, maxW)
+			}
+		}
+	}
+	for mode, lines := range rightPanelTips {
+		check("tip/"+mode, lines, 5)
+	}
+	for mode := ModePiece; mode <= ModeScrollQuake; mode++ {
+		for _, kind := range []core.PieceKind{core.PieceAnchor, core.PieceWave, core.PieceRam, core.PieceSkip} {
+			for _, flags := range [][2]bool{{false, false}, {true, false}, {false, true}} {
+				lines := modeLinesFor(mode, kind, flags[0], flags[1])
+				if mode != ModePiece && lines == nil {
+					t.Fatalf("mode %d has no copy", mode)
+				}
+				check(fmt.Sprintf("mode/%d/kind/%v/%v", mode, kind, flags), lines, 2)
+				if mode != ModePiece {
+					break
+				}
+			}
+		}
+	}
+}
+
+func TestFleetDescriptionsFitCards(t *testing.T) {
+	a, err := NewAssets()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range run.FleetDefs() {
+		lines := a.WrapText(f.Desc, 12, 128)
+		if len(lines) > 4 {
+			t.Errorf("%s: %d wrapped lines, want <=4", f.Name, len(lines))
+		}
+		for _, ln := range lines {
+			if w := a.TextWidth(ln, 12); w > 128.01 {
+				t.Errorf("%s: %q is %.1fpx wide, max 128", f.Name, ln, w)
+			}
+		}
+	}
+}
+
+func TestRewardCardCopyFits(t *testing.T) {
+	a, err := NewAssets()
+	if err != nil {
+		t.Fatal(err)
+	}
+	check := func(label, desc string) {
+		lines := a.WrapText(desc, 12, 156)
+		if len(lines) > 4 {
+			t.Errorf("%s: %d desc lines, want <=4 (%q)", label, len(lines), desc)
+		}
+	}
+	for _, d := range relic.RelicDefs() {
+		if w := a.TextWidth(d.Name, 12); w > 156.01 {
+			t.Errorf("relic name %q is %.1fpx wide", d.Name, w)
+		}
+		check("relic/"+d.Name, d.Desc)
+	}
+	for _, d := range relic.SigilDefs() {
+		check("sigil/"+d.Name, d.Desc+"领取后选择棋子镶嵌。")
+	}
+}
+
+func TestBattlePanelCopyFits(t *testing.T) {
+	a, err := NewAssets()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Full-width left-rail hint lines start at x=10 in a 148px panel and keep
+	// at least a 10px right margin (max 128px).
+	for _, s := range []string{
+		"点卷轴施放，不占行动",
+		"残局不携带卷轴/遗物",
+		"1-4 选子 · 悬停预览",
+		"※ 本回合结束涨潮！",
+		"含 12 个行动重置",
+		"涨潮将吞没红框地块",
+	} {
+		if w := a.TextWidth(s, 12); w > 128.01 {
+			t.Errorf("left rail %q is %.1fpx wide, max 128", s, w)
+		}
+	}
+	// Right-rail fixed hint list must stay inside the 92px column.
+	for _, s := range []string{
+		"1-4 选子", "Z/右键 撤销", "Tab 切换模式", "Esc 取消/暂停", "Esc 取消/退出",
+		"点高亮格行动", "Space 结束",
+	} {
+		if w := a.TextWidth(s, 12); w > 82.01 {
+			t.Errorf("right rail hint %q is %.1fpx wide, max 82", s, w)
+		}
+	}
+	// Daily/tutorial left-rail panel copy (x=14, panel right edge 140).
+	for _, s := range []string{
+		"★ 藤壶炮手", "★ 藤壶炮手 · 盾2", "步数用尽前让它落水，", "历史日期 ←/→",
+		"标星目标落水即通关", "按上方提示", "完成本关。",
+	} {
+		if w := a.TextWidth(s, 12); w > 126.01 {
+			t.Errorf("simple left rail %q is %.1fpx wide, max 126", s, w)
+		}
+	}
+	if w := 66 + a.TextWidth("已用 0/2 步", 12); w > 140.01 {
+		t.Errorf("actions used label ends at %.1f, panel right edge 140", w)
+	}
+}
+
+func TestServiceCopyFitsCards(t *testing.T) {
+	a, err := NewAssets()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range relic.SigilDefs() {
+		desc := d.Desc + "（需选棋子与槽位）"
+		if titleW := a.TextWidth("镶嵌刻印 · "+d.Name, 12); titleW > 220.01 {
+			t.Errorf("sigil title %q is %.1fpx wide", d.Name, titleW)
+		}
+		lines := a.WrapText(desc, 12, 216)
+		if len(lines) > 3 {
+			t.Errorf("sigil service %s: %d desc lines, want <=3", d.Name, len(lines))
+		}
+	}
+	for _, d := range relic.ScrollDefs() {
+		desc := d.Desc + "（当前携带 0/2，不占行动次数）"
+		lines := a.WrapText(desc, 12, 216)
+		if len(lines) > 4 {
+			t.Errorf("scroll service %s: %d desc lines, want <=4", d.Name, len(lines))
+		}
+	}
+	for _, d := range relic.RelicDefs() {
+		if !relic.IsCurse(d.ID) {
+			continue
+		}
+		if titleW := a.TextWidth("献祭 1 点船壳 · "+d.Name, 12); titleW > 220.01 {
+			t.Errorf("curse title %q is %.1fpx wide", d.Name, titleW)
+		}
+		desc := d.Desc + "（Hull -1，换取此诅咒遗物）"
+		lines := a.WrapText(desc, 12, 216)
+		if len(lines) > 4 {
+			t.Errorf("curse service %s: %d desc lines, want <=4", d.Name, len(lines))
 		}
 	}
 }

@@ -155,15 +155,15 @@ func (s *dailyScene) overlayButtons() []uiButton {
 		out = append(out, uiButton{id: id, label: label, rect: r, style: style, enabled: enabled})
 	}
 	if s.result == "solved" {
-		add("prev", "上一题", Rect{X: 146, Y: 262, W: 164, H: 28}, StyleSecondary, true)
-		add("retry", "重试本局", Rect{X: 330, Y: 262, W: 164, H: 28}, StylePrimary, true)
-		add("next", "下一题", Rect{X: 146, Y: 298, W: 164, H: 28}, StyleSecondary, s.date < s.today)
-		add("back", "返回主界面", Rect{X: 330, Y: 298, W: 164, H: 28}, StyleGhost, true)
+		add("prev", "上一题", Rect{X: 146, Y: 252, W: 164, H: 28}, StyleSecondary, true)
+		add("retry", "重试本局", Rect{X: 330, Y: 252, W: 164, H: 28}, StylePrimary, true)
+		add("next", "下一题", Rect{X: 146, Y: 288, W: 164, H: 28}, StyleSecondary, s.date < s.today)
+		add("back", "返回主界面", Rect{X: 330, Y: 288, W: 164, H: 28}, StyleGhost, true)
 	} else {
-		add("undo", "撤销上一步", Rect{X: 146, Y: 262, W: 164, H: 28}, StylePrimary, s.host != nil && s.host.CanUndo())
-		add("retry", "重试本局", Rect{X: 330, Y: 262, W: 164, H: 28}, StyleSecondary, true)
-		add("prev", "上一题", Rect{X: 146, Y: 298, W: 164, H: 28}, StyleSecondary, true)
-		add("back", "返回主界面", Rect{X: 330, Y: 298, W: 164, H: 28}, StyleGhost, true)
+		add("undo", "撤销上一步", Rect{X: 146, Y: 252, W: 164, H: 28}, StylePrimary, s.host != nil && s.host.CanUndo())
+		add("retry", "重试本局", Rect{X: 330, Y: 252, W: 164, H: 28}, StyleSecondary, true)
+		add("prev", "上一题", Rect{X: 146, Y: 288, W: 164, H: 28}, StyleSecondary, true)
+		add("back", "返回主界面", Rect{X: 330, Y: 288, W: 164, H: 28}, StyleGhost, true)
 	}
 	return out
 }
@@ -284,7 +284,7 @@ func (s *dailyScene) Draw(g *Game, dst *ebiten.Image) {
 	for i, b := range bs {
 		drawButton(a, dst, b.rect, b.label, b.style, s.hover == i, s.sel == i && b.enabled, b.enabled)
 	}
-	a.DrawTextShadowed(dst, "←→ 选择 · Enter 确认 · Esc 返回主界面", 320, 331, 12, ColMuted, 1)
+	a.DrawTextShadowed(dst, "←→ 选择 · Enter 确认 · Esc 返回主界面", 320, 326, 12, ColMuted, 1)
 }
 
 // DebugPayload exposes puzzle date/seed for the F10 replay export.

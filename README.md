@@ -28,7 +28,7 @@
 | **奖励三选一** | **每日残局** |
 | ![奖励](docs/screenshots/09_reward.png) | ![每日残局](docs/screenshots/13_daily.png) |
 
-更多截图可由 `scripts/qa_tour.sh` 生成（覆盖主界面、舰队、海图、战斗、战斗/回合结算、奖励、刻印镶嵌、避风港、每日残局、图鉴、解锁、设置、教程、三 Boss、暂停与敌人回合实测共 24 张）。
+更多截图可由 `scripts/qa_tour.sh` 生成（覆盖主界面、舰队、海图、战斗、战斗/回合结算、奖励、刻印镶嵌、避风港、每日残局、图鉴、解锁、设置、教程、三 Boss、暂停与敌人回合、通关页、潮汐神龛与失败结算实测共 27 张）。
 
 ## 文档索引
 
@@ -41,7 +41,7 @@
 | [`docs/BALANCE.md`](docs/BALANCE.md) | 数值、掉落、定价、Ascension 与无尽缩放表 |
 | [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) | 第三方 Go 模块、Go 运行时与字体的许可证与声明原文 |
 | [`assets/fonts/README.md`](assets/fonts/README.md) | 内嵌字体版本、校验和、OFL 与缺字说明 |
-| `docs/screenshots/` | 24 张 QA 实测截图 |
+| `docs/screenshots/` | 27 张 QA 实测截图 |
 
 ## 快速开始
 

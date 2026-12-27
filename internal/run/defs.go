@@ -41,7 +41,7 @@ type FleetDef struct {
 var fleetDefs = []FleetDef{
 	{
 		ID: FleetBalanced, Name: "均衡舰队", Tagline: "默认 · 全能", UnlockCost: 0,
-		Desc: "锚卫 + 撞角 + 跃迁 + 汐师。无自带特性，适应所有流派。",
+		Desc: "锚卫 + 撞角 + 跃迁 +\n汐师。无自带特性，\n适应所有流派。",
 		Pieces: []FleetPiece{
 			{Kind: core.PieceAnchor}, {Kind: core.PieceRam}, {Kind: core.PieceSkip}, {Kind: core.PieceWave},
 		},
@@ -50,7 +50,7 @@ var fleetDefs = []FleetDef{
 	},
 	{
 		ID: FleetBreaker, Name: "破浪强攻队", Tagline: "贝壳解锁 · 强攻", UnlockCost: 80,
-		Desc: "锚卫 + 双撞角 + 跃迁。自带遗物「碎礁之角」，把高地撞成深水。",
+		Desc: "锚卫、双撞角、跃迁。\n自带「碎礁之角」，\n把高地撞成深水。",
 		Pieces: []FleetPiece{
 			{Kind: core.PieceAnchor}, {Kind: core.PieceRam}, {Kind: core.PieceRam}, {Kind: core.PieceSkip},
 		},
@@ -60,7 +60,7 @@ var fleetDefs = []FleetDef{
 	},
 	{
 		ID: FleetScholars, Name: "控潮学者队", Tagline: "贝壳解锁 · 控场", UnlockCost: 140,
-		Desc: "锚卫 + 双汐师 + 跃迁。两名汐师自带「斜流」刻印，水流可沿斜线释放。",
+		Desc: "锚卫、双汐师、跃迁。\n两名汐师自带「斜流」\n刻印，水流可沿\n斜线释放。",
 		Pieces: []FleetPiece{
 			{Kind: core.PieceAnchor},
 			{Kind: core.PieceWave, Sigils: []core.SigilID{core.SigilDiagWave}},
@@ -72,7 +72,7 @@ var fleetDefs = []FleetDef{
 	},
 	{
 		ID: FleetWatch, Name: "孤岛守望队", Tagline: "贝壳解锁 · 献祭", UnlockCost: 200,
-		Desc: "锚卫（护盾 2）+ 撞角 + 汐师。自带遗物「沉船余烬」，以落水换取额外行动。",
+		Desc: "锚卫（护盾 2）+ 撞角\n+ 汐师。自带遗物\n「沉船余烬」，以落水\n换取额外行动。",
 		Pieces: []FleetPiece{
 			{Kind: core.PieceAnchor}, {Kind: core.PieceRam}, {Kind: core.PieceWave},
 		},

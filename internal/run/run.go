@@ -689,7 +689,7 @@ func (r *RunState) generateServiceOptions(node *MapNode) []ServiceOption {
 			opts = append(opts, ServiceOption{
 				Kind: ServiceSigil, Enabled: true, SigilID: sig,
 				Title: "镶嵌刻印 · " + d.Name,
-				Desc:  d.Desc + "（选择 1 枚棋子与槽位）",
+				Desc:  d.Desc + "（需选棋子与槽位）",
 				Icon:  d.Icon,
 			})
 		}

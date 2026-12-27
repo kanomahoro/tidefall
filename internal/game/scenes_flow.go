@@ -170,7 +170,7 @@ func (s *resultScene) Draw(g *Game, dst *ebiten.Image) {
 		}
 	} else {
 		lines = append(lines, fmt.Sprintf("已保留本局获得的潮汐贝 +%d", res.ShellsBanked))
-		lines = append(lines, "普通棋子阵亡会扣 1 船壳并在下一战归队；锚卫阵亡立即失败。")
+		lines = append(lines, "普通棋子阵亡扣 1 船壳，下战归队；锚卫阵亡立即失败。")
 	}
 	for i, ln := range lines {
 		a.DrawText(dst, clipToWidth(a, ln, 336), 320, y+float64(i)*20, 12, ColCream, 1)
@@ -208,7 +208,7 @@ func rewardCardRect(i, n int) Rect {
 	return Rect{X: x0 + float64(i)*(w+gap), Y: 72, W: w, H: 212}
 }
 
-func (s *rewardScene) skipRect() Rect { return Rect{X: 270, Y: 314, W: 100, H: 26} }
+func (s *rewardScene) skipRect() Rect { return Rect{X: 270, Y: 308, W: 100, H: 26} }
 
 func (s *rewardScene) Update(g *Game, dt float64) {
 	s.time += dt
@@ -667,7 +667,7 @@ func serviceCardRect(i, n int) Rect {
 	w, gap := 244.0, 24.0
 	total := float64(n)*w + float64(n-1)*gap
 	x0 := (LogicalW - total) / 2
-	return Rect{X: x0 + float64(i)*(w+gap), Y: 102, W: w, H: 190}
+	return Rect{X: x0 + float64(i)*(w+gap), Y: 102, W: w, H: 200}
 }
 
 func (s *serviceScene) Update(g *Game, dt float64) {
@@ -959,7 +959,7 @@ func (s *runVictoryScene) Draw(g *Game, dst *ebiten.Image) {
 		y2 := 96 + sinf(ang)*120
 		vg.StrokeLine(dst, float32(x1), float32(y1), float32(x2), float32(y2), 1, alpha(ColGold, 0.08), true)
 	}
-	panel := Rect{X: 112, Y: 34, W: 416, H: 286}
+	panel := Rect{X: 96, Y: 34, W: 448, H: 286}
 	drawPanel(dst, panel, alpha(ColDeepDark, 0.92), alpha(ColGold, 0.75))
 	a.DrawText(dst, "航程完成！", 320, 52, 24, ColGold, 1)
 	a.DrawText(dst, "三幕十二战已全部通关，主航程获得的潮汐贝已存入存档。", 320, 90, 12, ColCream, 1)
@@ -976,7 +976,7 @@ func (s *runVictoryScene) Draw(g *Game, dst *ebiten.Image) {
 		fmt.Sprintf("舰队：%s · 进阶难度：%s", fleetName, asc),
 		fmt.Sprintf("累计战斗胜利：%d 场 · 剩余船壳：%d/%d", r.BattlesWon, r.Hull, r.HullMax),
 		fmt.Sprintf("图鉴进度：遗物 %d 件 · 潮汐术 %d 个", len(r.Relics), len(r.Scrolls)),
-		"通关后仍可继续挑战「无尽潮汐」：每轮海域提升敌人护盾、Boss 生命与词缀。",
+		"通关后可挑战「无尽潮汐」：敌人护盾、Boss 生命与词缀逐轮提升。",
 	}
 	for i, ln := range lines {
 		a.DrawText(dst, clipToWidth(a, ln, 380), 320, 170+float64(i)*21, 12, ColCream, 1)

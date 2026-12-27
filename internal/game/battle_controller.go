@@ -1788,7 +1788,7 @@ func (c *battleController) drawLeftPanel(dst *ebiten.Image, st *core.BattleState
 				a.DrawText(dst, "+", r.X+r.W/2, r.Y+9, 12, alpha(ColDim, 0.85), 1)
 			}
 		}
-		a.DrawText(dst, "点击卷轴施放 · 不占行动", 10, 311, 12, alpha(ColMuted, 0.9), 0)
+		a.DrawText(dst, "点卷轴施放，不占行动", 10, 311, 12, alpha(ColMuted, 0.9), 0)
 	} else {
 		a.DrawText(dst, "残局不携带卷轴/遗物", 10, 272, 12, alpha(ColMuted, 0.75), 0)
 	}
@@ -1859,10 +1859,15 @@ func (c *battleController) drawSimpleLeftPanel(dst *ebiten.Image, st *core.Battl
 	if i := strings.IndexByte(head, '\n'); i >= 0 {
 		head = head[:i]
 	}
+	if lh, ok := c.host.(interface{ LeftHeader() string }); ok {
+		if s := lh.LeftHeader(); s != "" {
+			head = s
+		}
+	}
 	hh := a.DrawParagraph(dst, head, 14, 137, 120, 12, 15, ColGold)
 	ny := 137 + hh + 6
 	if ny < 180 {
-		a.DrawParagraph(dst, "跟随棋盘上方提示完成本关。", 14, ny, 120, 12, 15, ColCream)
+		a.DrawParagraph(dst, "按上方提示\n完成本关。", 14, ny, 120, 12, 15, ColCream)
 	}
 	a.DrawText(dst, "Z 撤销 · Esc 退出", 10, 332, 12, alpha(ColDim, 0.95), 0)
 }
@@ -1905,18 +1910,18 @@ func (c *battleController) drawRightPanel(dst *ebiten.Image, st *core.BattleStat
 	var hints []string
 	switch c.host.PanelMode() {
 	case "puzzle":
-		hints = []string{"1-4 选子", "Z/右键 撤销", "点击高亮格行动", "Esc 取消/退出"}
+		hints = []string{"1-4 选子", "Z/右键 撤销", "点高亮格行动", "Esc 取消/退出"}
 	case "tutorial":
-		hints = []string{"Z/右键 撤销", "Tab 切换模式", "Space 结束回合", "Esc 取消/退出"}
+		hints = []string{"Z/右键 撤销", "Tab 切换模式", "Space 结束", "Esc 取消/退出"}
 	default:
 		hints = []string{"1-4 选子", "Z/右键 撤销", "Tab 切换模式", "Esc 取消/暂停"}
 	}
 	for i, h := range hints {
 		a.DrawText(dst, h, x, 44+float64(i)*15, 12, alpha(ColMuted, 0.9), 0)
 	}
-	// Mode instruction, or a contextual idle tip.
-	if label := c.modeLabel(); label != "" {
-		lines := a.WrapText(label, 12, 82)
+	// Mode instruction, or a contextual idle tip. The rail is only 82px wide,
+	// so copy is authored as explicit short lines instead of free wrapping.
+	if lines := c.modeLabelLines(); len(lines) > 0 {
 		if len(lines) > 2 {
 			lines = lines[:2]
 		}
@@ -1924,19 +1929,15 @@ func (c *battleController) drawRightPanel(dst *ebiten.Image, st *core.BattleStat
 			a.DrawText(dst, ln, x, 106+float64(i)*13, 12, ColGold, 0)
 		}
 	} else {
-		tip := "选棋子或卷轴。行动 1 次后按 Space 结束回合。"
-		switch c.host.PanelMode() {
-		case "puzzle":
-			tip = "点棋子，再点高亮格。最多 2 步，Z 可撤销。"
-		case "tutorial":
-			tip = "按棋盘上方提示完成本关。"
+		lines := rightPanelTips[c.host.PanelMode()]
+		if len(lines) == 0 {
+			lines = rightPanelTips["run"]
 		}
-		lines := a.WrapText(tip, 12, 82)
 		if len(lines) > 5 {
 			lines = lines[:5]
 		}
 		for i, ln := range lines {
-			a.DrawText(dst, ln, x, 106+float64(i)*14, 12, alpha(ColMuted, 0.85), 0)
+			a.DrawText(dst, ln, x, 106+float64(i)*14, 12, alpha(ColMuted, 0.9), 0)
 		}
 	}
 	// Turn banner only for real run battles (puzzles/tutorials don't track rounds in the same way).
@@ -1945,54 +1946,72 @@ func (c *battleController) drawRightPanel(dst *ebiten.Image, st *core.BattleStat
 	}
 }
 
-func (c *battleController) modeLabel() string {
-	st := c.host.State()
-	switch c.mode {
+// rightPanelTips holds curated short lines for the 82px-wide right rail.
+var rightPanelTips = map[string][]string{
+	"run":      {"选棋子或卷轴", "行动 1 次后", "按 Space", "结束回合。"},
+	"puzzle":   {"点棋子，再点", "高亮格行动。", "最多 2 步，", "Z 可撤销。"},
+	"tutorial": {"按上方提示", "完成本关。"},
+}
+
+// modeLinesFor returns curated two-line mode copy for the right rail.
+func modeLinesFor(mode uiMode, kind core.PieceKind, anchorRaise, waveSkill bool) []string {
+	switch mode {
 	case ModePiece:
-		p := st.PieceByID(c.selectedID)
-		if p == nil {
-			return ""
-		}
-		if p.Kind == core.PieceAnchor {
-			if c.anchorRaiseMode {
-				return "筑高：选相邻空地"
+		switch kind {
+		case core.PieceAnchor:
+			if anchorRaise {
+				return []string{"筑高：选", "相邻空地"}
 			}
-			return "移动：选高亮落点"
-		}
-		if p.Kind == core.PieceWave {
-			if c.waveSkillMode {
-				return "水流：选首个目标"
+			return []string{"移动：选", "高亮落点"}
+		case core.PieceWave:
+			if waveSkill {
+				return []string{"水流：选", "首个目标"}
 			}
-			return "移动，或用水流"
+			return []string{"移动，或", "用水流"}
+		case core.PieceRam:
+			return []string{"移动 1–2 格", "可推挤"}
+		default:
+			return []string{"斜走 1 格", "或跳 2 格"}
 		}
-		if p.Kind == core.PieceRam {
-			return "移动 1–2 格，可推挤"
-		}
-		return "斜走 1 格或跳 2 格"
 	case ModeRamPush:
-		return "选推挤目标或跳过"
+		return []string{"选推挤目标", "或跳过"}
 	case ModeWaveDir:
-		return "选推远/拉近/直击"
+		return []string{"选推远、", "拉近或直击"}
 	case ModeRaiseExtra:
-		return "选额外格后确认"
+		return []string{"选额外格", "后确认"}
 	case ModeScrollRaise:
-		return "选 1 格空深水"
+		return []string{"选 1 格", "空深水"}
 	case ModeScrollSwap1:
-		return "选第 1 枚棋子"
+		return []string{"选第 1 枚", "棋子"}
 	case ModeScrollSwap2:
-		return "选第 2 枚棋子"
+		return []string{"选第 2 枚", "棋子"}
 	case ModeScrollEbb:
-		return "确认施放退潮令"
+		return []string{"确认施放", "退潮令"}
 	case ModeScrollQuake:
-		return "指向行列后选方向"
+		return []string{"指向行列", "后选方向"}
 	}
-	return ""
+	return nil
+}
+
+func (c *battleController) modeLabelLines() []string {
+	if c.mode == ModeIdle {
+		return nil
+	}
+	var kind core.PieceKind
+	if c.mode == ModePiece {
+		p := c.host.State().PieceByID(c.selectedID)
+		if p == nil {
+			return nil
+		}
+		kind = p.Kind
+	}
+	return modeLinesFor(c.mode, kind, c.anchorRaiseMode, c.waveSkillMode)
 }
 
 func (c *battleController) drawPause(dst *ebiten.Image) {
 	a := c.g.assets
 	vg.FillRect(dst, 0, 0, LogicalW, LogicalH, alpha(ColBlack, 0.72), false)
-	r := Rect{X: 200, Y: 78, W: 240, H: 218}
+	r := Rect{X: 200, Y: 78, W: 240, H: 230}
 	drawPanel(dst, r, ColPanel, ColPanelLight)
 	a.DrawText(dst, "暂停", 320, 90, 24, ColGold, 1)
 	a.DrawText(dst, fmt.Sprintf("回合 %d · 进度已在本动作后自动保存", c.host.State().Round), 320, 118, 12, ColMuted, 1)
@@ -2006,5 +2025,5 @@ func (c *battleController) drawPause(dst *ebiten.Image) {
 		}
 		drawButton(a, dst, pr, it.label, style, hover, c.pauseSel == i, true)
 	}
-	a.DrawText(dst, "↑↓ 选择 · Enter 确认 · Esc 继续", 320, 280, 12, alpha(ColMuted, 0.85), 1)
+	a.DrawText(dst, "↑↓ 选择 · Enter 确认 · Esc 继续", 320, 288, 12, ColMuted, 1)
 }
