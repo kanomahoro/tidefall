@@ -162,4 +162,5 @@ CHANGELOG.md           变更记录（Unreleased 记录区 + v1.0.0）
 
 - 游戏图像与音频素材位于项目内 `assets/`（索引见 `assets/ASSETS_INDEX.md`）。
 - 字体：Fusion Pixel Font © TakWolf 及上游作者，SIL Open Font License 1.1，详见 `assets/fonts/OFL.txt` 与 `assets/fonts/README.md`。
+- 项目代码采用 MIT License，见根目录 [`LICENSE`](LICENSE)。
 - 运行时不联网、不收集数据；唯一本地文件为配置/存档目录中的 `save.json`、`run.json`、可选 `replays/`。

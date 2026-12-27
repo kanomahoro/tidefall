@@ -52,6 +52,7 @@
 - 同步更新 `docs/RULES.md`、`docs/HANDOFF.md`、`README.md`、`AGENTS.md` 与 `docs/screenshots/` 验收截图。
 - 移除根目录两份历史归档（原设计文档与原始素材压缩包），清理 `AGENTS.md`、`README.md`、`CHANGELOG.md`、`docs/RULES.md`、`docs/HANDOFF.md`、`assets/ASSETS_INDEX.md` 中的对应引用；运行时素材保留在 `assets/`。
 - 初始化本地 Git 仓库（`main` 分支）：添加 `.gitignore`（忽略 `dist/`、临时文件与本地 replays），首次基线提交纳入源码、`assets/`（含字体）、`docs/` 与 Windows 资源 `.syso`；同步更新 `AGENTS.md`、`README.md`、`docs/HANDOFF.md` 中的仓库状态说明。
+- 添加根目录 `LICENSE`（MIT）并在 `README.md` 的素材与许可章节注明：项目代码 MIT，内嵌字体为 SIL OFL 1.1。
 
 ### Verification
 
