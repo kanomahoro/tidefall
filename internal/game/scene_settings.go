@@ -206,11 +206,10 @@ func (s *settingsScene) Draw(g *Game, dst *ebiten.Image) {
 	}
 	a.DrawParagraph(dst, hint, 120, 278, 400, 12, 15, alpha(ColMuted, 0.9))
 
-	a.DrawText(dst, "拖动滑块调节音量 · 设置即时保存 · Esc 返回", 320, 334, 12, alpha(ColMuted, 0.75), 1)
+	a.DrawTextShadowed(dst, "拖动滑块调节音量 · 设置即时保存 · Esc 返回", 320, 334, 12, ColMuted, 1)
 	if s.msg != "" && s.msgT > 0 {
 		al := float32(clampF(s.msgT*2.5, 0, 1))
-		w := a.TextWidth(s.msg, 12) + 24
-		r := Rect{X: 320 - w/2, Y: 300, W: w, H: 22}
+		r := toastPanelRect(a, s.msg, 320, 300, 24, 22)
 		drawPanelSoft(dst, r, alpha(ColBlack, 0.9*al), alpha(ColGold, 0.8*al))
 		a.DrawText(dst, s.msg, 320, 304, 12, alpha(ColCream, al), 1)
 	}

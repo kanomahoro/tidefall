@@ -237,7 +237,7 @@ func (s *mainMenuScene) Draw(g *Game, dst *ebiten.Image) {
 	drawIconButton(a, dst, s.muteRect, asset, s.hover == -2, false)
 
 	// Footer (bottom-left, under the title/menu panel).
-	a.DrawText(dst, Version+" · F11 全屏", 14, 342, 12, alpha(ColMuted, 0.8), 0)
+	a.DrawTextShadowed(dst, Version+" · F11 全屏", 14, 342, 12, ColMuted, 0)
 }
 
 func fmtShells(n int) string { return itoa(n) }

@@ -2,6 +2,7 @@ package game
 
 import (
 	"image/color"
+	"math"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
@@ -54,6 +55,16 @@ func drawPanelSoft(dst *ebiten.Image, r Rect, fill, border color.Color) {
 // backdrop stays visible without hurting text contrast.
 func cardPanelFill() color.NRGBA { return alpha(ColPanel, 0.85) }
 
+// toastPanelRect builds an integer-aligned centered panel rect for transient
+// toast messages so the border stays crisp.
+func toastPanelRect(a *Assets, msg string, centerX, y, padX, h float64) Rect {
+	w := math.Ceil(a.TextWidth(msg, 12) + padX)
+	if int(w)%2 != 0 {
+		w++
+	}
+	return Rect{X: centerX - w/2, Y: math.Round(y), W: w, H: h}
+}
+
 // drawBackdrop draws a full-bleed art backdrop, falling back to a solid fill
 // when the embedded image is unavailable.
 func drawBackdrop(dst *ebiten.Image, a *Assets, name string, x, y, w, h float64, fallback color.Color) {
@@ -79,8 +90,8 @@ func drawButton(a *Assets, dst *ebiten.Image, r Rect, label string, style Button
 		border = ColEnemy
 		textCol = ColCream
 	case StyleGhost:
-		fill = color.NRGBA{A: 0}
-		border = alpha(ColMuted, 0.35)
+		fill = alpha(ColDeepDark, 0.72)
+		border = alpha(ColMuted, 0.5)
 		textCol = ColMuted
 	case StyleTab:
 		fill = ColPanel
@@ -111,7 +122,8 @@ func drawButton(a *Assets, dst *ebiten.Image, r Rect, label string, style Button
 		vg.FillRect(dst, float32(r.X)+2, float32(r.Y+r.H)-4, float32(r.W)-4, 2, alpha(ColBlack, 0.28), false)
 	}
 	vg.StrokeRect(dst, float32(r.X)+1, float32(r.Y)+1, float32(r.W)-2, float32(r.H)-2, 2, border, false)
-	a.DrawText(dst, label, r.X+r.W/2, r.Y+(r.H-13)/2, 12, textCol, 1)
+	labelY := r.Y + math.Floor((r.H-12)/2)
+	a.DrawText(dst, label, r.X+r.W/2, labelY, 12, textCol, 1)
 }
 
 // drawIconButton draws a small square icon button.

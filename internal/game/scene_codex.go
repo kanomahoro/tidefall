@@ -330,12 +330,11 @@ func (s *codexScene) Draw(g *Game, dst *ebiten.Image) {
 	if s.msg != "" && s.msgT > 0 {
 		// Replace the footer hint while a toast is visible so the two never overlap.
 		al := float32(clampF(s.msgT*2.5, 0, 1))
-		w := a.TextWidth(s.msg, 12) + 24
-		r := Rect{X: 320 - w/2, Y: 334, W: w, H: 18}
+		r := toastPanelRect(a, s.msg, 320, 334, 24, 18)
 		drawPanelSoft(dst, r, alpha(ColBlack, 0.9*al), alpha(ColGold, 0.8*al))
 		a.DrawText(dst, s.msg, 320, 336, 12, alpha(ColCream, al), 1)
 	} else {
-		a.DrawText(dst, "Tab 切换分类 · 方向键选择条目 · Esc 返回", 320, 344, 12, alpha(ColMuted, 0.7), 1)
+		a.DrawTextShadowed(dst, "Tab 切换分类 · 方向键选择条目 · Esc 返回", 320, 344, 12, ColMuted, 1)
 	}
 }
 

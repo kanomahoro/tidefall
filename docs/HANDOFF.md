@@ -17,14 +17,14 @@
 
 | 验证项 | 命令 | 结果 |
 | :--- | :--- | :--- |
-| 单元/集成测试 | `go test -count=1 ./...` | 通过，79 个 `Test` 函数全绿（cmd 2 / core 39 / enemy 6 / run 19 / puzzle 3 / game 10） |
+| 单元/集成测试 | `go test -count=1 ./...` | 通过，80 个 `Test` 函数全绿（cmd 2 / core 39 / enemy 6 / run 19 / puzzle 3 / game 11） |
 | 竞态 | `go test -race -count=1 ./...` | cmd、core、enemy、game、puzzle、run 全包通过 |
 | 静态检查 | `go vet ./...` | 无告警 |
 | 字体缺字 | `go test ./internal/game -run TestFontGlyphCoverage` | 通过（UI 使用的特殊符号均在字体内） |
 | 嵌入资源/音频 | `go test ./internal/game -run TestEmbedded` | 40 PNG（含 3 张背景、已移除旧 keyart）、16 WAV SFX、2 BGM 均能解码；OGG/WAV 44100Hz |
 | 构建 | `bash scripts/build.sh` | 成功生成 `dist/tidefall.exe`（28,698,112 B）与 `dist/tidefall-linux-amd64`（27,943,175 B） |
-| QA 巡检 | `bash scripts/qa_tour.sh /tmp/opencode/qa-v1-polish2`；随后对最终发布二进制直接巡检 | 均 `exit=0`，真实 Ebitengine 窗口与合成鼠标点击，产出 24 张 PNG；最终二进制输出已覆盖 `docs/screenshots/` |
-| 零 CGo Linux 二进制完整巡检 | `TIDEFALL_QA_TOUR=/tmp/opencode/qa-v1-final ./dist/tidefall-linux-amd64 -config-dir /tmp/opencode/tidefall-qa-final-cfg -seed 24680 -daily-date 20261227` | `exit=0`，24 张 PNG；确认 `CGO_ENABLED=0` 的最终 Linux 二进制真实跑完所有场景/合成点击，含真实两步每日残局解法 |
+| QA 巡检 | `bash scripts/qa_tour.sh /tmp/opencode/qa-text-crisp`；随后对最终发布二进制直接巡检 | 均 `exit=0`，真实 Ebitengine 窗口与合成鼠标点击，产出 24 张 PNG；最终二进制输出已覆盖 `docs/screenshots/` |
+| 零 CGo Linux 二进制完整巡检 | `TIDEFALL_QA_TOUR=/tmp/opencode/qa-text-final ./dist/tidefall-linux-amd64 -config-dir /tmp/opencode/tidefall-text-final-cfg -seed 24680 -daily-date 20261227` | `exit=0`，24 张 PNG；确认 `CGO_ENABLED=0` 的最终 Linux 二进制真实跑完所有场景/合成点击，含真实两步每日残局解法 |
 | Linux 启动冒烟 | 直接运行 `dist/tidefall-linux-amd64 -config-dir /tmp/...` 数秒 | 正常开窗不崩溃（用 `timeout` 主动结束） |
 | 音频实测 | 用户在 Windows 宿主/WSLg 环境实际运行并确认 | **有声音**（BGM/音效可听，WSLg PulseAudio 路径；不依赖缺失的 `libasound.so.2`） |
 | Windows 资源 | `objdump -h dist/tidefall.exe`、`go version -m` | 有 `.rsrc` 段；`CGO_ENABLED=0`，依赖见 `go version -m` |
@@ -52,7 +52,8 @@ v1.0 修复与视觉升级（F1–F6、V1–V3、E1）逐项修复并验收；�
 - **V2 通透度**：主菜单左栏 `0.94 → 0.84`；可选卡片统一 `cardPanelFill()`（`alpha(ColPanel, 0.85)`）；`ColMuted` 提亮为 `#B8CBD6`。
 - **V3 瘦身**：移除未再使用的旧 `keyart/tidefall_keyart_640x360.png` 与 `tidefall_keyart_1280x720.png`（约 1.33 MiB）；嵌入 PNG 总数 40。
 - **E1 优雅退出**：主菜单退出只保存设置、停 BGM 并置 `Game.quitRequested`，`Game.Update` 返回 `ebiten.Termination`，不再用 `os.Exit(0)`；QA 巡检仍保留独立自动退出。
-- **自动化验证**：79 个 Test 函数全绿（新增 `cmd/tidefall/main_test.go` 2 项与 `TestMainMenuExitRequestsQuit`）、`go test -race -count=1 ./...` 全绿、`go vet ./...` 无告警、`TestFontGlyphCoverage` 通过、`TestEmbedded` 40 PNG 通过；`scripts/build.sh` 双平台产物成功；最终 Linux 二进制零 CGo QA 巡检 `exit=0` 并产出 24 张截图，已同步 `docs/screenshots/` 与 README 引用截图。
+- **像素文字清晰度**：`DrawText` 经 `snapTextOrigin` 统一取整到整数像素（覆盖所有居中/右对齐标题、按钮、卡片、底栏与棋盘徽章/提示字）；`drawButton` 使用整数纵向位置；`StyleGhost` 改为深色半透明底；全部页面底栏提示改为不透明 `ColMuted` + `DrawTextShadowed`，提高舰队/奖励/图鉴次要文字不透明度；Toast 底板改用整数矩形 `toastPanelRect`，海图 Toast 显示时替换底栏提示不再叠压。
+- **自动化验证**：80 个 Test 函数全绿（新增 `cmd/tidefall/main_test.go` 2 项、`TestMainMenuExitRequestsQuit` 与 `TestSnapTextOrigin`）、`go test -race -count=1 ./...` 全绿、`go vet ./...` 无告警、`TestFontGlyphCoverage` 通过、`TestEmbedded` 40 PNG 通过；`scripts/build.sh` 双平台产物成功；最终 Linux 二进制零 CGo QA 巡检 `exit=0` 并产出 24 张截图，已同步 `docs/screenshots/` 与 README 引用截图；对设置页左上角/底栏及全部场景文字做了目视复核。
 - **人工未覆盖项**：Windows 真机运行/DPI/图标/音频未实测（仅交叉编译）；真人全通关与高进阶平衡试玩未做。
 
 ### Linux 运行依赖实测（当前环境）
@@ -111,6 +112,7 @@ v1.0 修复与视觉升级（F1–F6、V1–V3、E1）逐项修复并验收；�
 10. **0% 音量**：`Store.LoadSave` 必须先以 `DefaultSave()` 为底再 JSON 反序列化，`SaveData.Normalize` 只钳制到 `[0,1]` 而不能把 0 改回默认音量。
 11. **路径颜色与背景回退**：所有 `vector.FillPath/StrokePath` 必须经 `vg.FillPath` / `vg.StrokePath`（内部 `ColorScale.ScaleWithColor`），否则默认纯白；全屏底图统一用 `drawBackdrop`（缺图自动回退纯色），卡片统一 `cardPanelFill()`；Boss HUD 用 `bossHUDLayout` 统一摆位，徽章在 HP 右侧，漩涡固定 `78px` 并在第 3/4 行之间绘制。
 12. **优雅退出**：主菜单退出设置 `Game.quitRequested`，由 `Game.Update` 返回 `ebiten.Termination`；不要恢复 `os.Exit(0)`（`qa_tour.go` 的独立自动退出除外）。
+13. **文字整数像素与底栏提示**：所有 UI 文本必须走 `Assets.DrawText` / `DrawTextShadowed`（内部 `snapTextOrigin` 取整），避免 12px 像素字体在半像素发虚；底栏提示使用不透明 `ColMuted` + 1px 暗影，禁止用低透明度文字直接压海图背景；Toast 底板使用 `toastPanelRect` 整数矩形。
 
 ## 5. 测试资产清单
 
@@ -124,7 +126,7 @@ v1.0 修复与视觉升级（F1–F6、V1–V3、E1）逐项修复并验收；�
 - `internal/game/tutorial_test.go`：教程三关规则层通过/失败条件（含第 2 关无操作被推不算过关）。
 - `internal/game/font_test.go`：特殊符号字体覆盖。
 - `internal/game/assets_test.go`：40 PNG（含 3 张背景尺寸与旧 keyart 移除断言）/ 音频解码、±半音 PCM 变调重采样。
-- `internal/game/ui_test.go`：UTF-8 截断、主菜单续档/日报信息、退出菜单置位 `quitRequested`。
+- `internal/game/ui_test.go`：UTF-8 截断、主菜单续档/日报信息、退出菜单置位 `quitRequested`、文字整数像素取整 `snapTextOrigin`。
 - `cmd/tidefall/main_test.go`：WSL 环境/`/proc/version` 检测与窗口标题回退。
 - QA 巡检（非 Go test，真实 Ebitengine）：`scripts/qa_tour.sh` 的 24 个截图步骤覆盖主界面、舰队、海图、战斗、选子、筑高预览、筑高执行、结算、奖励、刻印镶嵌、镶嵌后地图、避风港、每日残局/结算、图鉴/解锁、设置、教程、三 Boss、教程第一关真实点击通关、暂停菜单、真实玩家移动 + 结束回合 + 敌方回合。
 

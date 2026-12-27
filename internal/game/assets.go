@@ -9,6 +9,7 @@ import (
 	"image/color"
 	"image/png"
 	"io/fs"
+	"math"
 	"strings"
 	"sync"
 
@@ -207,19 +208,28 @@ func (a *Assets) TextWidth(s string, size float64) float64 {
 	return text.Advance(s, a.Face(size))
 }
 
-// DrawText draws single-line text. align: 0 left, 1 center, 2 right; y is top.
+// snapTextOrigin converts an alignment-relative text position into an integer
+// pixel origin. Pixel fonts blur when glyph origins land on half pixels, so all
+// text drawing goes through this helper.
+func snapTextOrigin(x, y, width float64, align int) (float64, float64) {
+	switch align {
+	case 1:
+		x -= width / 2
+	case 2:
+		x -= width
+	}
+	return math.Round(x), math.Round(y)
+}
+
+// DrawText draws single-line text on integer pixels. align: 0 left, 1 center,
+// 2 right; y is top.
 func (a *Assets) DrawText(dst *ebiten.Image, s string, x, y, size float64, clr color.Color, align int) {
 	if s == "" {
 		return
 	}
+	sx, sy := snapTextOrigin(x, y, a.TextWidth(s, size), align)
 	op := &text.DrawOptions{}
-	op.GeoM.Translate(x, y)
-	switch align {
-	case 1:
-		op.PrimaryAlign = text.AlignCenter
-	case 2:
-		op.PrimaryAlign = text.AlignEnd
-	}
+	op.GeoM.Translate(sx, sy)
 	op.ColorScale.ScaleWithColor(clr)
 	text.Draw(dst, s, a.Face(size), op)
 }

@@ -179,7 +179,7 @@ func (s *resultScene) Draw(g *Game, dst *ebiten.Image) {
 	for i, b := range bs {
 		drawButton(a, dst, b.rect, b.label, b.style, s.hover == i, s.sel == i, b.enabled)
 	}
-	a.DrawText(dst, "Enter / 点击 继续 · Esc 返回主界面", 320, 326, 12, alpha(ColMuted, 0.75), 1)
+	a.DrawTextShadowed(dst, "Enter / 点击 继续 · Esc 返回主界面", 320, 326, 12, ColMuted, 1)
 }
 
 // ---- reward screen ----------------------------------------------------------
@@ -336,7 +336,7 @@ func (s *rewardScene) Draw(g *Game, dst *ebiten.Image) {
 	if r.RewardNode == run.NodeBattle {
 		subtitle = "常规海战：遗物 / 刻印 三选一；选择刻印后需指定承载棋子。"
 	}
-	a.DrawText(dst, subtitle, 320, 46, 12, alpha(ColMuted, 0.9), 1)
+	a.DrawText(dst, subtitle, 320, 46, 12, ColMuted, 1)
 
 	n := len(r.Rewards)
 	for i, opt := range r.Rewards {
@@ -386,11 +386,10 @@ func (s *rewardScene) Draw(g *Game, dst *ebiten.Image) {
 		a.DrawText(dst, hint, rr.X+rr.W/2, rr.Y+rr.H-21, 12, alpha(accent, 0.9), 1)
 	}
 	drawButton(a, dst, s.skipRect(), "跳过", StyleGhost, s.hover == 100, false, true)
-	a.DrawText(dst, "←→ 选择 · Enter 确认 · Esc 跳过", 320, 344, 12, alpha(ColMuted, 0.7), 1)
+	a.DrawTextShadowed(dst, "←→ 选择 · Enter 确认 · Esc 跳过", 320, 344, 12, ColMuted, 1)
 	if s.msg != "" && s.msgT > 0 {
 		al := float32(clampF(s.msgT*2.5, 0, 1))
-		w := a.TextWidth(s.msg, 12) + 24
-		rr := Rect{X: 320 - w/2, Y: 292, W: w, H: 22}
+		rr := toastPanelRect(a, s.msg, 320, 292, 24, 22)
 		drawPanelSoft(dst, rr, alpha(ColBlack, 0.9*al), alpha(ColGold, 0.8*al))
 		a.DrawText(dst, s.msg, 320, 296, 12, alpha(ColCream, al), 1)
 	}
@@ -598,7 +597,7 @@ func (s *sigilScene) Draw(g *Game, dst *ebiten.Image) {
 		drawPanelSoft(dst, card, cardPanelFill(), alpha(ColPanelLight, 0.8))
 		a.DrawAssetAlpha(dst, PieceAsset(string(rp.Kind)), card.X+card.W/2, card.Y+44, 56, 1, 0, boolAlpha(compatibleAny || len(rp.Sigils) > 0))
 		a.DrawText(dst, pieceDisplayName(core.Piece{Kind: rp.Kind}), card.X+card.W/2, card.Y+78, 12, ColCream, 1)
-		a.DrawText(dst, fmt.Sprintf("%d 枚刻印 · 最多 2 槽", len(rp.Sigils)), card.X+card.W/2, card.Y+96, 12, alpha(ColMuted, 0.85), 1)
+		a.DrawText(dst, fmt.Sprintf("%d 枚刻印 · 最多 2 槽", len(rp.Sigils)), card.X+card.W/2, card.Y+96, 12, ColMuted, 1)
 		for slot := 0; slot < 2; slot++ {
 			if slot > len(rp.Sigils) {
 				continue
@@ -629,11 +628,10 @@ func (s *sigilScene) Draw(g *Game, dst *ebiten.Image) {
 			drawButton(a, dst, rr, label, style, hovered, can && s.sel == pi*10+slot, can)
 		}
 	}
-	a.DrawText(dst, "点击或方向键 + Enter 镶嵌；Esc 返回上一页（不消耗奖励）", 320, 340, 12, alpha(ColMuted, 0.75), 1)
+	a.DrawTextShadowed(dst, "点击或方向键 + Enter 镶嵌；Esc 返回上一页（不消耗奖励）", 320, 340, 12, ColMuted, 1)
 	if s.msg != "" && s.msgT > 0 {
 		al := float32(clampF(s.msgT*2.5, 0, 1))
-		w := a.TextWidth(s.msg, 12) + 24
-		rr := Rect{X: 320 - w/2, Y: 314, W: w, H: 22}
+		rr := toastPanelRect(a, s.msg, 320, 314, 24, 22)
 		drawPanelSoft(dst, rr, alpha(ColBlack, 0.9*al), alpha(ColGold, 0.8*al))
 		a.DrawText(dst, s.msg, 320, 318, 12, alpha(ColCream, al), 1)
 	}
@@ -855,11 +853,10 @@ func (s *serviceScene) Draw(g *Game, dst *ebiten.Image) {
 		}
 		a.DrawText(dst, hint, rr.X+rr.W/2, rr.Y+rr.H-25, 12, hintCol, 1)
 	}
-	a.DrawText(dst, "←→ 选择 · Enter 确认 · Esc 保存并返回主界面", 320, 340, 12, alpha(ColMuted, 0.7), 1)
+	a.DrawTextShadowed(dst, "←→ 选择 · Enter 确认 · Esc 保存并返回主界面", 320, 340, 12, ColMuted, 1)
 	if s.msg != "" && s.msgT > 0 {
 		al := float32(clampF(s.msgT*2.5, 0, 1))
-		w := a.TextWidth(s.msg, 12) + 24
-		rr := Rect{X: 320 - w/2, Y: 300, W: w, H: 22}
+		rr := toastPanelRect(a, s.msg, 320, 300, 24, 22)
 		drawPanelSoft(dst, rr, alpha(ColBlack, 0.9*al), alpha(ColGold, 0.8*al))
 		a.DrawText(dst, s.msg, 320, 304, 12, alpha(ColCream, al), 1)
 	}
@@ -988,5 +985,5 @@ func (s *runVictoryScene) Draw(g *Game, dst *ebiten.Image) {
 	for i, b := range bs {
 		drawButton(a, dst, b.rect, b.label, b.style, s.hover == i, s.sel == i, b.enabled)
 	}
-	a.DrawText(dst, "←→ 选择 · Enter 确认 · Esc 完成航行返回主界面", 320, 334, 12, alpha(ColMuted, 0.75), 1)
+	a.DrawTextShadowed(dst, "←→ 选择 · Enter 确认 · Esc 完成航行返回主界面", 320, 334, 12, ColMuted, 1)
 }

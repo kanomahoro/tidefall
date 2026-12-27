@@ -284,7 +284,7 @@ func (s *dailyScene) Draw(g *Game, dst *ebiten.Image) {
 	for i, b := range bs {
 		drawButton(a, dst, b.rect, b.label, b.style, s.hover == i, s.sel == i && b.enabled, b.enabled)
 	}
-	a.DrawText(dst, "←→ 选择 · Enter 确认 · Esc 返回主界面", 320, 331, 12, alpha(ColMuted, 0.75), 1)
+	a.DrawTextShadowed(dst, "←→ 选择 · Enter 确认 · Esc 返回主界面", 320, 331, 12, ColMuted, 1)
 }
 
 // DebugPayload exposes puzzle date/seed for the F10 replay export.

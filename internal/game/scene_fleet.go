@@ -247,7 +247,7 @@ func (s *fleetSelectScene) Draw(g *Game, dst *ebiten.Image) {
 	backHover := s.hover == 15
 	drawButton(a, dst, s.backRect(), "← 返回 Esc", StyleGhost, backHover, false, true)
 	a.DrawText(dst, "出发选舰队 · 第 1 幕 浅滩礁群", 320, 8, 12, ColGold, 1)
-	a.DrawText(dst, "每幕：3 场战斗 + 避风港/神龛 + Boss · 三幕共 12 战", 320, 26, 12, alpha(ColMuted, 0.9), 1)
+	a.DrawText(dst, "每幕：3 场战斗 + 避风港/神龛 + Boss · 三幕共 12 战", 320, 26, 12, ColMuted, 1)
 	shells := Rect{X: 486, Y: 6, W: 110, H: 26}
 	drawPanelSoft(dst, shells, alpha(ColDeepDark, 0.7), alpha(ColMuted, 0.22))
 	a.DrawAsset(dst, "ui/tide_shell.png", shells.X+14, shells.Y+13, 20)
@@ -290,7 +290,7 @@ func (s *fleetSelectScene) Draw(g *Game, dst *ebiten.Image) {
 			nameCol = alpha(ColMuted, 0.9)
 		}
 		a.DrawText(dst, f.Name, r.X+10, r.Y+7, 12, nameCol, 0)
-		a.DrawText(dst, f.Tagline, r.X+10, r.Y+23, 12, alpha(ColMuted, 0.9), 0)
+		a.DrawText(dst, f.Tagline, r.X+10, r.Y+23, 12, ColMuted, 0)
 		// Piece icons row.
 		px := r.X + 14
 		for j, fp := range f.Pieces {
@@ -337,7 +337,7 @@ func (s *fleetSelectScene) Draw(g *Game, dst *ebiten.Image) {
 				costCol = ColCream
 			}
 			a.DrawText(dst, fmt.Sprintf("未解锁 · %d 贝", f.UnlockCost), r.X+r.W/2, fy, 12, costCol, 1)
-			a.DrawText(dst, "点击解锁", r.X+r.W/2, fy+14, 12, alpha(ColMuted, 0.85), 1)
+			a.DrawText(dst, "点击解锁", r.X+r.W/2, fy+14, 12, ColMuted, 1)
 		}
 	}
 
@@ -378,15 +378,14 @@ func (s *fleetSelectScene) Draw(g *Game, dst *ebiten.Image) {
 		vg.StrokeLine(dst, 22, 333, 28, 325, 2, ColGold, true)
 	}
 	a.DrawText(dst, "1 分钟上手（3 关互动教程）", 36, 323, 12, ColCream, 0)
-	a.DrawText(dst, "T 切换 · ←→ 选舰队 · Enter 启航", 16, 338, 12, alpha(ColMuted, 0.7), 0)
+	a.DrawTextShadowed(dst, "T 切换 · ←→ 选舰队 · Enter 启航", 16, 338, 12, ColMuted, 0)
 
 	// Start button.
 	startHover := s.hover == 14
 	drawButton(a, dst, s.startRect(), "启航 ▶", StylePrimary, startHover, false, true)
 	if s.msg != "" && s.msgT > 0 {
 		al := float32(clampF(s.msgT*2.5, 0, 1))
-		w := a.TextWidth(s.msg, 12) + 24
-		r := Rect{X: 320 - w/2, Y: 236, W: w, H: 22}
+		r := toastPanelRect(a, s.msg, 320, 236, 24, 22)
 		drawPanelSoft(dst, r, alpha(ColBlack, 0.9*al), alpha(ColGold, 0.8*al))
 		a.DrawText(dst, s.msg, 320, 240, 12, alpha(ColCream, al), 1)
 	}

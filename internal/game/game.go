@@ -212,8 +212,7 @@ func (g *Game) drawGlobalToast(dst *ebiten.Image) {
 		return
 	}
 	al := float32(clampF(g.toastT*2.5, 0, 1))
-	w := g.assets.TextWidth(g.toast, 12) + 28
-	r := Rect{X: 320 - w/2, Y: 334, W: w, H: 22}
+	r := toastPanelRect(g.assets, g.toast, 320, 334, 28, 22)
 	drawPanelSoft(dst, r, alpha(ColBlack, 0.9*al), alpha(ColGold, 0.8*al))
 	g.assets.DrawText(dst, g.toast, 320, 338, 12, alpha(ColCream, al), 1)
 }

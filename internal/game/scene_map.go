@@ -422,13 +422,13 @@ func (s *mapScene) Draw(g *Game, dst *ebiten.Image) {
 		}
 		a.DrawTextShadowed(dst, n.Name, cx, cy+radius+5, 12, lblCol, 1)
 	}
-	a.DrawText(dst, "←→ 选择可达节点 · Enter 前往 · Esc 保存并返回", 320, 342, 12, alpha(ColMuted, 0.7), 1)
 	if s.toastMsg != "" && s.toastT > 0 {
 		al := float32(clampF(s.toastT*2.5, 0, 1))
-		w := a.TextWidth(s.toastMsg, 12) + 24
-		r := Rect{X: 320 - w/2, Y: 328, W: w, H: 22}
+		r := toastPanelRect(a, s.toastMsg, 320, 328, 24, 22)
 		drawPanelSoft(dst, r, alpha(ColBlack, 0.9*al), alpha(ColGold, 0.8*al))
 		a.DrawText(dst, s.toastMsg, 320, 332, 12, alpha(ColCream, al), 1)
+	} else {
+		a.DrawTextShadowed(dst, "←→ 选择可达节点 · Enter 前往 · Esc 保存并返回", 320, 342, 12, ColMuted, 1)
 	}
 }
 

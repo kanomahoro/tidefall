@@ -32,6 +32,7 @@
 ### Changed
 
 - 视觉通透度与对比度：主菜单左栏底栏 `ColDeepDark` 透明度 `0.94 → 0.84`；舰队/奖励/刻印/避风港/神龛/图鉴等可选卡片统一 `cardPanelFill()`（`alpha(ColPanel, 0.85)`）；`ColMuted` 由 `#9BB0BD` 提亮为 `#B8CBD6`；战斗区、卡片页与结算页按新背景调整遮罩（失败页叠暗红遮罩）。
+- 像素文字清晰度：所有 `DrawText` 经 `snapTextOrigin` 将左/中/右对齐起点取整到整数像素；`drawButton` 使用整数纵向坐标；`StyleGhost` 改为深色半透明底；所有页面底栏提示改为不透明 `ColMuted` + `DrawTextShadowed`（不再用低透明度文字压海图背景），舰队/奖励副标题与图鉴/刻印卡片次要文字同步提高不透明度；Toast 面板改用 `toastPanelRect` 输出整数矩形，海图 Toast 显示时替换底栏提示不再叠压。
 - Boss HUD 统一布局：HP 文本、皇冠与顺位徽章由 `bossHUDLayout` 计算并加小型名牌底板，徽章移到 HP 右侧并与底板留 `4px` 间距；漩涡母体精灵 `92 → 78px`，改在棋盘第 3/4 行之间按画家顺序绘制，前景锚点/汐师不再被遮挡。
 - 主菜单退出改为 `Game.quitRequested` → `Game.Update` 返回 `ebiten.Termination`，保存设置与停止 BGM 后优雅退出（QA 巡检仍保留独立自动退出）。
 - 每日/教程/主菜单按钮与卡片底部提示留白：主菜单主标题 `r.Y+1`、副标题 `r.Y+14`；奖励卡提示 `H-21`、避风港/神龛提示 `H-25`。
@@ -42,6 +43,7 @@
 
 ### Fixed
 
+- 修复设置页左上角“← 返回 Esc”、按钮文字及页面底部提示发虚：半像素文字坐标导致像素字体被重采样，现统一整数像素绘制；透明 Ghost 按钮在复杂海图上改为深色半透明底，底栏提示使用不透明 `ColMuted` + 1px 暗影；同时覆盖棋盘序列徽章数字、召唤提示、居中卡片标题与 Toast 等全部场景文本。
 - 修复 5 处 `vector.FillPath/StrokePath` 漏设 `ColorScale` 导致纯白遮挡：`ui.go` 的菱形填充/描边与虚线箭头、`board.go` 的实线箭头与 `IntentLeapPush` 弧线现在均按传入颜色渲染（水域微光、筑高高亮与意图预览恢复正常透明度/颜色）。
 - 修复 Boss HP/皇冠与顺位徽章重叠（裂礁巨钳、漩涡母体、渊潮之眼）；修复漩涡母体精灵过大遮挡周围单位。
 - 修复 WSL 环境下中文窗口标题可能乱码：`isWSL()` 检测 `WSL_DISTRO_NAME` 或 `/proc/version` 中的 `microsoft`/`wsl`（忽略大小写），WSL 下标题回退为 `"Tidefall"`，其他平台保持 `"潮汐弈 Tidefall"`。
@@ -65,8 +67,8 @@
 
 ### Docs
 
-- 更新 `assets/ASSETS_INDEX.md`、`README.md` 与 `docs/HANDOFF.md` 的背景素材清单、来源说明与“全幅背景非透明抠图”表述；移除旧 `keyart` 引用，记录新验证结果与 79 个测试函数。
-- `AGENTS.md` 补充 `vg.FillPath` / `vg.StrokePath`、`drawBackdrop`、`cardPanelFill` 与优雅退出的实现约定，并更新测试资产数量。
+- 更新 `assets/ASSETS_INDEX.md`、`README.md` 与 `docs/HANDOFF.md` 的背景素材清单、来源说明与“全幅背景非透明抠图”表述；移除旧 `keyart` 引用，记录新验证结果与 80 个测试函数。
+- `AGENTS.md` 补充 `vg.FillPath` / `vg.StrokePath`、`drawBackdrop`、`cardPanelFill`、文字整数像素对齐/底栏提示约定与优雅退出的实现约定，并更新测试资产数量。
 - 覆盖 `docs/screenshots/` 全部 24 张 QA 截图（主界面、舰队、海图、战斗/预览/结算、奖励、刻印、避风港、每日、图鉴、设置、教程、三 Boss 等）。
 - 同步更新 `docs/RULES.md`、`docs/HANDOFF.md`、`README.md`、`AGENTS.md` 与 `docs/screenshots/` 验收截图。
 - 移除根目录两份历史归档（原设计文档与原始素材压缩包），清理 `AGENTS.md`、`README.md`、`CHANGELOG.md`、`docs/RULES.md`、`docs/HANDOFF.md`、`assets/ASSETS_INDEX.md` 中的对应引用；运行时素材保留在 `assets/`。
@@ -76,9 +78,9 @@
 
 ### Verification
 
-- `go test -count=1 ./...`（79 个 Test 函数）、`go test -race -count=1 ./...` 全绿；`go vet ./...` 无告警；`TestFontGlyphCoverage` 通过；`TestEmbeddedAssetsDecode` 确认 40 PNG 且旧 keyart 已移除。
+- `go test -count=1 ./...`（80 个 Test 函数）、`go test -race -count=1 ./...` 全绿；`go vet ./...` 无告警；`TestFontGlyphCoverage` 通过；`TestEmbeddedAssetsDecode` 确认 40 PNG 且旧 keyart 已移除；`TestSnapTextOrigin` 覆盖文字整数像素取整。
 - `bash scripts/build.sh` 生成双平台单文件产物：`dist/tidefall.exe` 28,698,112 字节、`dist/tidefall-linux-amd64` 27,943,175 字节。
-- `bash scripts/qa_tour.sh /tmp/opencode/qa-v1-polish2` 与零 CGo 最终二进制巡检（`TIDEFALL_QA_TOUR=/tmp/opencode/qa-v1-final ./dist/tidefall-linux-amd64 ...`）均 `exit=0`，各产出 24 张 PNG；目视确认 F1 颜色、Boss HUD/漩涡遮挡、主菜单与卡片留白、背景接入与卡片通透度正常，最终截图已同步 `docs/screenshots/` 与 README 引用截图。
+- `bash scripts/qa_tour.sh /tmp/opencode/qa-text-crisp` 与零 CGo 最终二进制巡检（`TIDEFALL_QA_TOUR=/tmp/opencode/qa-text-final ./dist/tidefall-linux-amd64 ...`）均 `exit=0`，各产出 24 张 PNG；目视确认 F1 颜色、Boss HUD/漩涡遮挡、设置页左上角/底栏及全部页面文字清晰无发虚、Toast 与底色正常、主菜单与卡片留白/背景接入正常，最终截图已同步 `docs/screenshots/` 与 README 引用截图。
 - 早期验收：`go test ./...`（76 个 Test 函数）与 `go test -race ./...` 全绿；`go vet ./...` 无告警。
 - 早期验收：`bash scripts/build.sh` 生成双平台单文件产物；`bash scripts/qa_tour.sh /tmp/opencode/qa-accept-final` 真实窗口巡检 `exit=0` 并目视核对 24 张截图。
 

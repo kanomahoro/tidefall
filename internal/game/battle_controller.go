@@ -1247,8 +1247,7 @@ func (c *battleController) Draw(dst *ebiten.Image) {
 	c.drawRightPanel(dst, st)
 	if c.toastMsg != "" && c.toastT > 0 {
 		alphaT := math.Min(1, c.toastT*2.5)
-		w := a.TextWidth(c.toastMsg, 12) + 24
-		r := Rect{X: 348 - w/2, Y: 328, W: w, H: 24}
+		r := toastPanelRect(a, c.toastMsg, 348, 328, 24, 24)
 		drawPanelSoft(dst, r, alpha(ColBlack, 0.86*float32(alphaT)), alpha(ColGold, 0.8*float32(alphaT)))
 		a.DrawText(dst, c.toastMsg, 348, 333, 12, alpha(ColCream, float32(alphaT)), 1)
 	}

@@ -1,6 +1,7 @@
 package game
 
 import (
+	"math"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -52,6 +53,28 @@ func TestMainMenuContinueShowsHullAndDailyCheck(t *testing.T) {
 	}
 	if daily == nil || !daily.done || !strings.Contains(daily.sub, "20261227") {
 		t.Fatalf("cleared daily item should show date and done mark, got %+v", daily)
+	}
+}
+
+func TestSnapTextOrigin(t *testing.T) {
+	cases := []struct {
+		name         string
+		x, y, w      float64
+		align        int
+		wantX, wantY float64
+	}{
+		{"left rounds", 10.4, 20.6, 42, 0, 10, 21},
+		{"center rounds half up", 320, 334, 41, 1, 300, 334},
+		{"right rounds", 100.2, 10.5, 33, 2, 67, 11},
+	}
+	for _, tc := range cases {
+		x, y := snapTextOrigin(tc.x, tc.y, tc.w, tc.align)
+		if x != tc.wantX || y != tc.wantY {
+			t.Errorf("%s: got (%.1f, %.1f), want (%.1f, %.1f)", tc.name, x, y, tc.wantX, tc.wantY)
+		}
+		if x != math.Trunc(x) || y != math.Trunc(y) {
+			t.Errorf("%s: origin is not integer: (%.2f, %.2f)", tc.name, x, y)
+		}
 	}
 }
 
