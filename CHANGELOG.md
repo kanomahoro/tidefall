@@ -53,6 +53,7 @@
 - 移除根目录两份历史归档（原设计文档与原始素材压缩包），清理 `AGENTS.md`、`README.md`、`CHANGELOG.md`、`docs/RULES.md`、`docs/HANDOFF.md`、`assets/ASSETS_INDEX.md` 中的对应引用；运行时素材保留在 `assets/`。
 - 初始化本地 Git 仓库（`main` 分支）：添加 `.gitignore`（忽略 `dist/`、临时文件与本地 replays），首次基线提交纳入源码、`assets/`（含字体）、`docs/` 与 Windows 资源 `.syso`；同步更新 `AGENTS.md`、`README.md`、`docs/HANDOFF.md` 中的仓库状态说明。
 - 添加根目录 `LICENSE`（MIT）并在 `README.md` 的素材与许可章节注明：项目代码 MIT，内嵌字体为 SIL OFL 1.1。
+- 补充素材来源与第三方许可证：`README.md` 与 `assets/ASSETS_INDEX.md` 注明游戏图像/音频素材（除 Fusion Pixel 字体外）均由 Google Gemini 生成；新增 `THIRD_PARTY_NOTICES.md`，收录全部 Go 模块、Go 运行时、构建期 `rsrc` 工具及 Ebitengine 捆绑库的许可证/声明原文，并在 README 文档索引与素材许可章节链接。
 
 ### Verification
 

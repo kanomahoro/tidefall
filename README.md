@@ -39,6 +39,7 @@
 | [`docs/HANDOFF.md`](docs/HANDOFF.md) | 新会话交接：当前状态、最近验证、关键决策、待排期事项 |
 | [`docs/RULES.md`](docs/RULES.md) | 规则裁决与完整结算契约 |
 | [`docs/BALANCE.md`](docs/BALANCE.md) | 数值、掉落、定价、Ascension 与无尽缩放表 |
+| [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) | 第三方 Go 模块、Go 运行时与字体的许可证与声明原文 |
 | [`assets/fonts/README.md`](assets/fonts/README.md) | 内嵌字体版本、校验和、OFL 与缺字说明 |
 | `docs/screenshots/` | 24 张 QA 实测截图 |
 
@@ -160,7 +161,8 @@ CHANGELOG.md           变更记录（Unreleased 记录区 + v1.0.0）
 
 ## 素材与许可
 
-- 游戏图像与音频素材位于项目内 `assets/`（索引见 `assets/ASSETS_INDEX.md`）。
+- 游戏内图像与音频素材（`assets/` 下的全部 PNG、ICO/窗口图标、WAV SFX 与 BGM，含 `keyart/`）均由 **Google Gemini 生成**，不来自外部素材包。
 - 字体：Fusion Pixel Font © TakWolf 及上游作者，SIL Open Font License 1.1，详见 `assets/fonts/OFL.txt` 与 `assets/fonts/README.md`。
 - 项目代码采用 MIT License，见根目录 [`LICENSE`](LICENSE)。
+- 第三方 Go 模块、Go 运行时及构建期工具的许可证与声明原文见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
 - 运行时不联网、不收集数据；唯一本地文件为配置/存档目录中的 `save.json`、`run.json`、可选 `replays/`。
