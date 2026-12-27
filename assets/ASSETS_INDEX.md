@@ -1,6 +1,6 @@
 # 《潮汐弈》（Tidefall）素材索引 `ASSETS_INDEX.md`
 
-> 供 OpenCode / 编码代理直接检索 `assets/` 目录资源使用。除 `assets/fonts/` 下的 Fusion Pixel 字体（SIL OFL 1.1）外，本目录下的其余图像与音频素材（ICO/窗口图标、图块、棋子、敌人、Boss、卷轴、节点、UI、遗物、刻印、WAV/OGG）均由 Google Gemini 生成；3 张全幅背景（`keyart/menu_bg_640x360.png`、`keyart/battle_bg_400x360.png`、`keyart/map_bg_640x360.png`）来自项目配套素材包 `tidefall_bg_pack.zip`，为不透明整幅海面/海图底图，并非透明抠图。其余 PNG 均已抠除纯色背景为 RGBA 透明底，风格统一为深海低饱和像素风（背景参考 `#1A3647`，玩家钴蓝 `#2F80ED`，敌方珊瑚红 `#EB5757`，预警红 `#FF6B6B`）。逻辑分辨率基准为 `640×360`（默认 2× 启动窗口 `1280×720`）。
+> 供 OpenCode / 编码代理直接检索 `assets/` 目录资源使用。除 `assets/fonts/` 下的 Fusion Pixel 字体（SIL OFL 1.1）外，本目录下的其余图像与音频素材（ICO/窗口图标、图块、棋子、敌人、Boss、卷轴、节点、UI、遗物、刻印、WAV/OGG）均由 Google Gemini 生成；3 张全幅背景（`keyart/menu_bg_640x360.png`、`keyart/battle_bg_400x360.png`、`keyart/map_bg_640x360.png`）来自项目配套背景素材（原外部素材包已移除，PNG 本体保留在本目录并内嵌进二进制），为不透明整幅海面/海图底图，并非透明抠图。其余 PNG 均已抠除纯色背景为 RGBA 透明底，风格统一为深海低饱和像素风（背景参考 `#1A3647`，玩家钴蓝 `#2F80ED`，敌方珊瑚红 `#EB5757`，预警红 `#FF6B6B`）。逻辑分辨率基准为 `640×360`（默认 2× 启动窗口 `1280×720`）。
 
 ## 1. 应用图标与背景主视觉
 

@@ -161,7 +161,7 @@ CHANGELOG.md           变更记录（Unreleased 记录区 + v1.0.0）
 
 ## 素材与许可
 
-- 游戏内图像与音频素材（`assets/` 下的全部 PNG、ICO/窗口图标、WAV SFX 与 BGM）除以下 3 张背景外均由 **Google Gemini 生成**；`keyart/menu_bg_640x360.png`、`keyart/battle_bg_400x360.png`、`keyart/map_bg_640x360.png` 来自项目配套素材包 `tidefall_bg_pack.zip`。游戏不联网，也不在运行时加载外置素材包。
+- 游戏内图像与音频素材（`assets/` 下的全部 PNG、ICO/窗口图标、WAV SFX 与 BGM）除以下 3 张背景外均由 **Google Gemini 生成**；`keyart/menu_bg_640x360.png`、`keyart/battle_bg_400x360.png`、`keyart/map_bg_640x360.png` 来自项目配套背景素材（原外部素材包已移除，运行所需 PNG 保留在 `assets/keyart/` 并内嵌进单文件二进制）。游戏不联网，也不在运行时加载外置素材包。
 - 字体：Fusion Pixel Font © TakWolf 及上游作者，SIL Open Font License 1.1，详见 `assets/fonts/OFL.txt` 与 `assets/fonts/README.md`。
 - 项目代码采用 MIT License，见根目录 [`LICENSE`](LICENSE)。
 - 第三方 Go 模块、Go 运行时及构建期工具的许可证与声明原文见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。

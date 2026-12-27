@@ -25,7 +25,7 @@
 
 ### Added
 
-- 接入 `tidefall_bg_pack.zip` 三张像素背景：`assets/keyart/menu_bg_640x360.png`（主界面）、`battle_bg_400x360.png`（战斗/每日残局/教程/Boss 棋盘区 `x=148`）、`map_bg_640x360.png`（海图/舰队/图鉴/设置/奖励/刻印/避风港/神龛/结算/通关页）；新增 `drawBackdrop` 统一绘制并在图片缺失时回退纯色。
+- 接入三张配套像素背景（原外部素材包已移除，PNG 保留在 `assets/keyart/` 并内嵌进二进制）：`assets/keyart/menu_bg_640x360.png`（主界面）、`battle_bg_400x360.png`（战斗/每日残局/教程/Boss 棋盘区 `x=148`）、`map_bg_640x360.png`（海图/舰队/图鉴/设置/奖励/刻印/避风港/神龛/结算/通关页）；新增 `drawBackdrop` 统一绘制并在图片缺失时回退纯色。
 - 新增 `vg.FillPath` / `vg.StrokePath` 路径绘制辅助函数（强制设置 `ColorScale`），新增主菜单退出置位测试与 WSL 窗口标题回退测试。
 - 音效连击动态变调：每个 SFX 启动期预解码后额外生成 ±1 半音 PCM 变体（仍为 44.1kHz 立体声，不创建第二个音频 Context），550ms 内连续触发同名音效时按 +1 → -1 → 原调循环，保持 3 路原调 + 2×2 路变调 Player 轮换。
 

@@ -42,7 +42,7 @@
 
 ### v1.0 修复与视觉升级复验（2026-12-27）
 
-按根目录 `Tidefall V1 Fix And Polish.md` 与 `tidefall_bg_pack.zip` 逐项修复并验收：
+v1.0 修复与视觉升级（F1–F6、V1–V3、E1）逐项修复并验收；原外部修复清单与背景素材压缩包已移除，关键结论与素材映射保存在本节、`CHANGELOG.md` 与 `assets/ASSETS_INDEX.md`：
 
 - **F1 路径颜色**：`vg.FillPath` / `vg.StrokePath` 统一设置 `ColorScale`；替换全部 5 处直接 `vector.FillPath/StrokePath`（水域微光菱形、筑高/目标高亮、意图虚线与实线箭头、跳跃弧线不再变纯白）。
 - **F2/F3 Boss HUD**：HP 标签、皇冠、顺位徽章统一走 `bossHUDLayout`（带小型名牌底板）；徽章移至 HP 右侧并留间距。漩涡母体精灵 `92 → 78px`，在棋盘第 3/4 行之间绘制，前景锚点/汐师不再被遮挡；三 Boss 截图无互压。
