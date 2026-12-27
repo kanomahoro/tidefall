@@ -116,8 +116,61 @@ type BoardUI struct {
 	TargetID    int // starred objective (daily puzzle)
 }
 
+// Vortex art geometry (shared by HUD layout and painter-order rendering).
+const (
+	vortexArtSize    = 78.0
+	vortexArtCenterY = GridCenterY - 4
+)
+
 // BoardRenderer draws the board and its overlays with cached filtered sprites.
 type BoardRenderer struct{}
+
+// bossHUDLayout places the HP label above a boss's art box plus a centered
+// crown to its left and sequence badges to its right, so none can overlap.
+func bossHUDLayout(a *Assets, hp string, centerX, artTop float64) (hpTop, crownCX, crownCY, badgeX, badgeY float64) {
+	w := a.TextWidth(hp, 12)
+	hpTop = artTop - 16
+	crownCX = centerX - w/2 - 4 - 8
+	crownCY = hpTop + 5
+	badgeX = centerX + w/2 + 8 + 8.5
+	badgeY = hpTop + 6
+	return
+}
+
+func drawBossHUD(dst *ebiten.Image, a *Assets, hp string, centerX, artTop float64) {
+	hpTop, crownCX, crownCY, _, _ := bossHUDLayout(a, hp, centerX, artTop)
+	w := a.TextWidth(hp, 12)
+	plateX := centerX - w/2 - 24
+	vg.FillRect(dst, float32(plateX), float32(hpTop-4), float32(w+28), 20, alpha(ColDeepDark, 0.78), false)
+	vg.StrokeRect(dst, float32(plateX)+0.5, float32(hpTop-3.5), float32(w+27), 19, 1, alpha(ColGold, 0.45), false)
+	a.DrawTextShadowed(dst, hp, centerX, hpTop, 12, ColGold, 1)
+	a.DrawAsset(dst, "ui/boss_crown.png", crownCX, crownCY, 16)
+}
+
+func bossVisualAnchor(u BoardUI, p *core.Piece) (centerX, artTop float64) {
+	if p.Kind == core.PieceVortex {
+		return GridCenterX, vortexArtCenterY - vortexArtSize/2
+	}
+	x, yBase := posAnchor(PosF{R: float64(p.Pos.R), C: float64(p.Pos.C)})
+	cy := yBase - cellLift(u.Board[p.Pos.R][p.Pos.C]) - 9
+	return x, cy - 27
+}
+
+func drawVortexLayer(dst *ebiten.Image, a *Assets, u BoardUI) {
+	for i := range u.Pieces {
+		p := &u.Pieces[i]
+		if !p.Alive || p.Kind != core.PieceVortex {
+			continue
+		}
+		if u.Fx != nil && u.Fx.Hidden[p.ID] {
+			continue
+		}
+		pulse := 1 + 0.035*math.Sin(u.Time*2.2)
+		a.DrawAssetAlpha(dst, "bosses/boss_vortex.png", GridCenterX, vortexArtCenterY, int(vortexArtSize), pulse, 0, 1)
+		drawBossHUD(dst, a, fmt.Sprintf("HP %d/%d", p.HP, p.MaxHP), GridCenterX, vortexArtCenterY-vortexArtSize/2)
+		return
+	}
+}
 
 func tileAsset(t core.Terrain, warning bool) string {
 	switch t {
@@ -180,6 +233,11 @@ func (BoardRenderer) Draw(dst *ebiten.Image, a *Assets, u BoardUI) {
 	}
 
 	for r := 0; r < core.BoardSize; r++ {
+		// Vortex spans the central deep-water hole; draw it after the back rows
+		// so foreground pieces on rows 4-5 are not covered by the sprite.
+		if r == 4 {
+			drawVortexLayer(dst, a, u)
+		}
 		for c := 0; c < core.BoardSize; c++ {
 			pos := core.Pos{R: r, C: c}
 			t := u.Board[r][c]
@@ -268,25 +326,10 @@ func (BoardRenderer) Draw(dst *ebiten.Image, a *Assets, u BoardUI) {
 				// Boss HP readout.
 				if v.p.Kind.IsBoss() {
 					hpTxt := fmt.Sprintf("HP %d/%d", v.p.HP, v.p.MaxHP)
-					a.DrawTextShadowed(dst, hpTxt, cx, cy-float64(size)/2-12, 12, ColGold, 1)
-					a.DrawAsset(dst, "ui/boss_crown.png", cx-28, cy-float64(size)/2-6, 16)
+					drawBossHUD(dst, a, hpTxt, cx, cy-float64(size)/2)
 				}
 			}
 		}
-	}
-
-	// Vortex ghost is drawn spanning the central 2x2 deep-water hole.
-	for _, p := range u.Pieces {
-		if !p.Alive || p.Kind != core.PieceVortex {
-			continue
-		}
-		if u.Fx != nil && u.Fx.Hidden[p.ID] {
-			continue
-		}
-		pulse := 1 + 0.035*math.Sin(u.Time*2.2)
-		a.DrawAssetAlpha(dst, "bosses/boss_vortex.png", GridCenterX, GridCenterY-6, 92, pulse, 0, 1)
-		a.DrawTextShadowed(dst, fmt.Sprintf("HP %d/%d", p.HP, p.MaxHP), GridCenterX, GridCenterY-56, 12, ColGold, 1)
-		a.DrawAsset(dst, "ui/boss_crown.png", GridCenterX-38, GridCenterY-50, 18)
 	}
 
 	if u.Idle {
@@ -409,7 +452,7 @@ func solidArrowBetween(dst *ebiten.Image, x1, y1, x2, y2 float64, clr color.Colo
 	p.LineTo(float32(x2-ux*head+px), float32(y2-uy*head+py))
 	p.LineTo(float32(x2-ux*head-px), float32(y2-uy*head-py))
 	p.Close()
-	vector.FillPath(dst, &p, &vector.FillOptions{}, &vector.DrawPathOptions{AntiAlias: true})
+	vg.FillPath(dst, &p, clr, true)
 }
 
 func drawIntents(dst *ebiten.Image, a *Assets, u BoardUI) {
@@ -443,7 +486,15 @@ func drawIntents(dst *ebiten.Image, a *Assets, u BoardUI) {
 		}
 		off := float64(badgeCount[in.ActorID]) * 18
 		badgeCount[in.ActorID]++
-		drawSeqBadge(dst, a, bx-20-off, by-24, in.Seq, hot, !valid)
+		if actor != nil && actor.Kind.IsBoss() {
+			hp := fmt.Sprintf("HP %d/%d", actor.HP, actor.MaxHP)
+			centerX, artTop := bossVisualAnchor(u, actor)
+			_, _, _, bx, by = bossHUDLayout(a, hp, centerX, artTop)
+			bx += off
+			drawSeqBadge(dst, a, bx, by, in.Seq, hot, !valid)
+		} else {
+			drawSeqBadge(dst, a, bx-20-off, by-24, in.Seq, hot, !valid)
+		}
 		if !valid {
 			drawDiamond(dst, bx, by+8, 22, 11, nil, alpha(ColDim, 0.7), 2)
 			a.DrawTextShadowed(dst, "×", bx, by+1, 12, ColCream, 1)
@@ -487,7 +538,7 @@ func drawIntents(dst *ebiten.Image, a *Assets, u BoardUI) {
 				path.MoveTo(float32(ox), float32(oy))
 				ctrlX, ctrlY := (ox+lx)/2, math.Min(oy, ly)-48
 				path.QuadTo(float32(ctrlX), float32(ctrlY), float32(lx), float32(ly))
-				vector.StrokePath(dst, &path, &vector.StrokeOptions{Width: 1.8}, &vector.DrawPathOptions{AntiAlias: true})
+				vg.StrokePath(dst, &path, 1.8, clr, true)
 				drawDiamond(dst, lx, ly, 25, 12.5, alpha(ColEnemy, 0.15), alpha(ColEnemy, 0.9), 1.8)
 				if in.Note != "move" {
 					tx, ty := cellTopCenter(in.Target.R, in.Target.C, u.Board[in.Target.R][in.Target.C])

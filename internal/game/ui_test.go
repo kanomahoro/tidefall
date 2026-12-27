@@ -54,3 +54,19 @@ func TestMainMenuContinueShowsHullAndDailyCheck(t *testing.T) {
 		t.Fatalf("cleared daily item should show date and done mark, got %+v", daily)
 	}
 }
+
+func TestMainMenuExitRequestsQuit(t *testing.T) {
+	store := run.NewStore(t.TempDir())
+	g := &Game{store: store, save: run.DefaultSave(), dateFlag: "20261227"}
+	s := newMainMenuScene(g)
+	for i := range s.items {
+		if s.items[i].label == "退出" {
+			s.items[i].action()
+			if !g.quitRequested {
+				t.Fatal("exit action must request a graceful quit")
+			}
+			return
+		}
+	}
+	t.Fatal("exit menu item missing")
+}

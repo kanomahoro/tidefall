@@ -10,21 +10,21 @@
 - 版本号：`internal/game/scene_main_menu.go` 的 `const Version = "v1.0.0"`。
 - 工具链：Go `1.27.5`；Ebitengine `v2.10.7`；`golang.org/x/image v0.49.0`。
 - 当前可交付产物：
-  - `dist/tidefall.exe`（Windows amd64，约 28MB，`CGO_ENABLED=0 -trimpath -ldflags="-s -w -H=windowsgui"`，内嵌 `tidefall.ico` 与 PerMonitorV2 DPI 清单，PE 有 `.rsrc` 段）。
-  - `dist/tidefall-linux-amd64`（Linux amd64，约 28MB，已做启动冒烟）。
+  - `dist/tidefall.exe`（Windows amd64，28,698,112 字节 / 约 27.4 MiB，`CGO_ENABLED=0 -trimpath -ldflags="-s -w -H=windowsgui"`，内嵌 `tidefall.ico` 与 PerMonitorV2 DPI 清单，PE 有 `.rsrc` 段）。
+  - `dist/tidefall-linux-amd64`（Linux amd64，27,943,175 字节 / 约 26.6 MiB，已做零 CGo QA 巡检）。
 
 ## 2. 最近验证记录（2026-12-27）
 
 | 验证项 | 命令 | 结果 |
 | :--- | :--- | :--- |
-| 单元/集成测试 | `go test -count=1 ./...` | 通过，76 个 `Test` 函数全绿（core 39 / enemy 6 / run 19 / puzzle 3 / game 9） |
-| 竞态 | `go test -race -count=1 ./...` | core、enemy、game、puzzle、run 全包通过 |
+| 单元/集成测试 | `go test -count=1 ./...` | 通过，79 个 `Test` 函数全绿（cmd 2 / core 39 / enemy 6 / run 19 / puzzle 3 / game 10） |
+| 竞态 | `go test -race -count=1 ./...` | cmd、core、enemy、game、puzzle、run 全包通过 |
 | 静态检查 | `go vet ./...` | 无告警 |
 | 字体缺字 | `go test ./internal/game -run TestFontGlyphCoverage` | 通过（UI 使用的特殊符号均在字体内） |
-| 嵌入资源/音频 | `go test ./internal/game -run TestEmbedded` | 39 PNG、16 WAV SFX、2 BGM 均能解码；OGG/WAV 44100Hz |
-| 构建 | `bash scripts/build.sh` | 成功生成 `dist/tidefall.exe` 28MB 与 `dist/tidefall-linux-amd64` 28MB |
-| QA 巡检 | `bash scripts/qa_tour.sh /tmp/opencode/qa-accept2`；随后对最终发布二进制直接巡检 | 均 `exit=0`，真实 Ebitengine 窗口与合成鼠标点击，产出 24 张 PNG；最终二进制输出已覆盖 `docs/screenshots/` |
-| 零 CGo Linux 二进制完整巡检 | `TIDEFALL_QA_TOUR=/tmp/opencode/qa-accept-final ./dist/tidefall-linux-amd64 -config-dir /tmp/opencode/tidefall-accept-cfg -seed 24680 -daily-date 20261227` | `exit=0`，24 张 PNG；确认 `CGO_ENABLED=0` 的最终 Linux 二进制真实跑完所有场景/合成点击，含真实两步每日残局解法 |
+| 嵌入资源/音频 | `go test ./internal/game -run TestEmbedded` | 40 PNG（含 3 张背景、已移除旧 keyart）、16 WAV SFX、2 BGM 均能解码；OGG/WAV 44100Hz |
+| 构建 | `bash scripts/build.sh` | 成功生成 `dist/tidefall.exe`（28,698,112 B）与 `dist/tidefall-linux-amd64`（27,943,175 B） |
+| QA 巡检 | `bash scripts/qa_tour.sh /tmp/opencode/qa-v1-polish2`；随后对最终发布二进制直接巡检 | 均 `exit=0`，真实 Ebitengine 窗口与合成鼠标点击，产出 24 张 PNG；最终二进制输出已覆盖 `docs/screenshots/` |
+| 零 CGo Linux 二进制完整巡检 | `TIDEFALL_QA_TOUR=/tmp/opencode/qa-v1-final ./dist/tidefall-linux-amd64 -config-dir /tmp/opencode/tidefall-qa-final-cfg -seed 24680 -daily-date 20261227` | `exit=0`，24 张 PNG；确认 `CGO_ENABLED=0` 的最终 Linux 二进制真实跑完所有场景/合成点击，含真实两步每日残局解法 |
 | Linux 启动冒烟 | 直接运行 `dist/tidefall-linux-amd64 -config-dir /tmp/...` 数秒 | 正常开窗不崩溃（用 `timeout` 主动结束） |
 | 音频实测 | 用户在 Windows 宿主/WSLg 环境实际运行并确认 | **有声音**（BGM/音效可听，WSLg PulseAudio 路径；不依赖缺失的 `libasound.so.2`） |
 | Windows 资源 | `objdump -h dist/tidefall.exe`、`go version -m` | 有 `.rsrc` 段；`CGO_ENABLED=0`，依赖见 `go version -m` |
@@ -37,8 +37,23 @@
 - **规则/流程**：卷轴消耗同步回 `RunState.Scrolls`（动作/撤销/读档/跨战/神龛槽位）；同一次结算地块最多降 1 级（跨爆炸/连锁波次也生效，碎礁之角 ExtraDrop 例外并保留 cause）；`BeforePush` 后钳制 `IgnoreArmor`；多步 `MovePush` 整路径预校验、`LeapPush` 使用 `Path[0]`；无动作且无卷轴不可手动 `EndTurn`；`WaveStrike` 不再伪造 `EvtScrollUsed`；`AfterTerrainDrop` 按读取顺序统一回调；`WarningCells` 过滤退潮令延迟格；Boss 撞“有棋子占位的高地”按普通阻挡结算；巨钳震击覆盖 8 邻格；炮手意图补全近者优先；`嗜血冲锋` 每回合限 1 次；锚卫不能抬升存活漩涡中心；A10 给漩涡母体护甲。
 - **表现/交互**：真正渲染 4px 衰减震屏（此前 `AnimFx.ShakeX/Y` 未消费）；补地形下沉淡出、320ms 涨潮扫波、独立破盾顿帧震屏；`turn_end.wav` 触发；实现 ±1 半音连击变调；修复右栏模式文字压按钮与每日/教程左栏步数溢出；UTF-8 按 rune 截断；教程第 2 关必须真正阻挡/走位；每日残局 `←/→` 切日期、通关默认重试、QA 用真实两步解法；刻印/图鉴解锁/舰队数字键键盘操作；主菜单继续项显示 `Hull`、已通关每日加勾标；通关页加“再开一局”；海图节点标签避让信息条；图鉴 toast 不压底栏。
 - **存档/设置**：0% 音量可持久化（`LoadSave` 以默认值为底合并，`Normalize` 只钳制范围）。
-- **素材复核**：39 PNG / 16 SFX / 2 BGM 全部解码通过；WAV 均为 44.1kHz 16-bit mono、OGG 为 44.1kHz stereo；`tidefall.exe` 含 `.rsrc`、`tidefall-linux-amd64` 仅依赖 libc/libdl/libpthread；`keyart/*` 仅作为嵌入参考主视觉，不在运行时绘制。
+- **素材复核**：40 PNG / 16 SFX / 2 BGM 全部解码通过；WAV 均为 44.1kHz 16-bit mono、OGG 为 44.1kHz stereo；`tidefall.exe` 含 `.rsrc`、`tidefall-linux-amd64` 仅依赖 libc/libdl/libpthread；`keyart/` 三张 PNG 为运行时全幅背景（主界面、棋盘区、海图/卡片/结算页），缺失时由 `drawBackdrop` 回退纯色。
 - 最新 QA 截图目视复核：主界面、舰队、海图、战斗/选子/筑高预览、结算、奖励、刻印、避风港、每日/结算、图鉴/解锁、设置、教程、三 Boss、暂停与敌方回合均无文字溢出或按钮遮挡。
+
+### v1.0 修复与视觉升级复验（2026-12-27）
+
+按根目录 `Tidefall V1 Fix And Polish.md` 与 `tidefall_bg_pack.zip` 逐项修复并验收：
+
+- **F1 路径颜色**：`vg.FillPath` / `vg.StrokePath` 统一设置 `ColorScale`；替换全部 5 处直接 `vector.FillPath/StrokePath`（水域微光菱形、筑高/目标高亮、意图虚线与实线箭头、跳跃弧线不再变纯白）。
+- **F2/F3 Boss HUD**：HP 标签、皇冠、顺位徽章统一走 `bossHUDLayout`（带小型名牌底板）；徽章移至 HP 右侧并留间距。漩涡母体精灵 `92 → 78px`，在棋盘第 3/4 行之间绘制，前景锚点/汐师不再被遮挡；三 Boss 截图无互压。
+- **F4/F5 间距**：主菜单主标题 `Y+1`、副标题 `Y+14`；奖励卡提示 `H-21`、避风港/神龛提示 `H-25`，不再贴底。
+- **F6 WSL 标题**：新增可测试的 `isWSLWith`（`WSL_DISTRO_NAME` 或 `/proc/version` 含 `microsoft`/`wsl`，忽略大小写）；WSL 下标题为 `"Tidefall"`，其他平台为 `"潮汐弈 Tidefall"`。
+- **V1 背景接入**：`assets/keyart/` 新增 `menu_bg_640x360.png`、`battle_bg_400x360.png`、`map_bg_640x360.png`；主界面、战斗/每日/教程/Boss 棋盘区、海图/舰队/图鉴/设置/奖励/刻印/避风港/神龛/结算/通关页全部改用 `drawBackdrop`，失败页叠暗红遮罩。
+- **V2 通透度**：主菜单左栏 `0.94 → 0.84`；可选卡片统一 `cardPanelFill()`（`alpha(ColPanel, 0.85)`）；`ColMuted` 提亮为 `#B8CBD6`。
+- **V3 瘦身**：移除未再使用的旧 `keyart/tidefall_keyart_640x360.png` 与 `tidefall_keyart_1280x720.png`（约 1.33 MiB）；嵌入 PNG 总数 40。
+- **E1 优雅退出**：主菜单退出只保存设置、停 BGM 并置 `Game.quitRequested`，`Game.Update` 返回 `ebiten.Termination`，不再用 `os.Exit(0)`；QA 巡检仍保留独立自动退出。
+- **自动化验证**：79 个 Test 函数全绿（新增 `cmd/tidefall/main_test.go` 2 项与 `TestMainMenuExitRequestsQuit`）、`go test -race -count=1 ./...` 全绿、`go vet ./...` 无告警、`TestFontGlyphCoverage` 通过、`TestEmbedded` 40 PNG 通过；`scripts/build.sh` 双平台产物成功；最终 Linux 二进制零 CGo QA 巡检 `exit=0` 并产出 24 张截图，已同步 `docs/screenshots/` 与 README 引用截图。
+- **人工未覆盖项**：Windows 真机运行/DPI/图标/音频未实测（仅交叉编译）；真人全通关与高进阶平衡试玩未做。
 
 ### Linux 运行依赖实测（当前环境）
 
@@ -94,6 +109,8 @@
 8. **动画期间输入锁**：`battleController.Update` 在 `anim != nil` 时只推进 `AnimPlayer`；所有动作（含 EndTurn）的视图变化由 beat 推进的 `AnimView` 驱动，`Draw` 在动画中读 `AnimView + Fx`，空闲时读权威 `BattleState`。
 9. **卷轴库存真源**：卷轴是一次性消耗品；`RunState.ApplyAction`/`Undo`/`FinishBattle` 与 `Store.LoadRun` 都以 `Battle.State.Scrolls` 为准同步 `RunState.Scrolls`。新增卷轴动作或读档路径时必须保持这一同步，否则消耗的卷轴会在下一战/读档后复活。
 10. **0% 音量**：`Store.LoadSave` 必须先以 `DefaultSave()` 为底再 JSON 反序列化，`SaveData.Normalize` 只钳制到 `[0,1]` 而不能把 0 改回默认音量。
+11. **路径颜色与背景回退**：所有 `vector.FillPath/StrokePath` 必须经 `vg.FillPath` / `vg.StrokePath`（内部 `ColorScale.ScaleWithColor`），否则默认纯白；全屏底图统一用 `drawBackdrop`（缺图自动回退纯色），卡片统一 `cardPanelFill()`；Boss HUD 用 `bossHUDLayout` 统一摆位，徽章在 HP 右侧，漩涡固定 `78px` 并在第 3/4 行之间绘制。
+12. **优雅退出**：主菜单退出设置 `Game.quitRequested`，由 `Game.Update` 返回 `ebiten.Termination`；不要恢复 `os.Exit(0)`（`qa_tour.go` 的独立自动退出除外）。
 
 ## 5. 测试资产清单
 
@@ -106,8 +123,9 @@
 - `internal/puzzle/puzzle_test.go`：日期帮助函数、确定性、BFS 两步约束、30 连续日期、模板兜底。
 - `internal/game/tutorial_test.go`：教程三关规则层通过/失败条件（含第 2 关无操作被推不算过关）。
 - `internal/game/font_test.go`：特殊符号字体覆盖。
-- `internal/game/assets_test.go`：39 PNG / 音频解码、±半音 PCM 变调重采样。
-- `internal/game/ui_test.go`：UTF-8 截断与主菜单续档/日报信息。
+- `internal/game/assets_test.go`：40 PNG（含 3 张背景尺寸与旧 keyart 移除断言）/ 音频解码、±半音 PCM 变调重采样。
+- `internal/game/ui_test.go`：UTF-8 截断、主菜单续档/日报信息、退出菜单置位 `quitRequested`。
+- `cmd/tidefall/main_test.go`：WSL 环境/`/proc/version` 检测与窗口标题回退。
 - QA 巡检（非 Go test，真实 Ebitengine）：`scripts/qa_tour.sh` 的 24 个截图步骤覆盖主界面、舰队、海图、战斗、选子、筑高预览、筑高执行、结算、奖励、刻印镶嵌、镶嵌后地图、避风港、每日残局/结算、图鉴/解锁、设置、教程、三 Boss、教程第一关真实点击通关、暂停菜单、真实玩家移动 + 结束回合 + 敌方回合。
 
 ## 6. 新会话建议工作流
@@ -125,7 +143,7 @@
 
 - **Windows 真机验收**：在一台 Windows 10/11 上运行 `dist/tidefall.exe`，确认窗口图标、PerMonitorV2 缩放 125%/150%、F11、音频设备与 `%AppData%\tidefall\` 写入；如遇问题优先记入 `CHANGELOG.md` 的 Fixed。
 - **悬浮提示卡片**：当前固定棋盘上方说明条；若要做鼠标跟随卡片，必须避开 6×6 棋盘格区域，不可遮挡意图/预览，并相应更新 QA 截图。
-- **已确认的设计基线偏离（不影响验收，均为项目约定）**：悬浮说明采用棋盘上方说明条；海图五层静态展示无横向滚动；全屏结算/通关/每日/教程页沿用各自布局，不额外叠加全局顶栏；设置页以鼠标/触控板操作为主。`keyart/*.png` 作为参考主视觉内嵌但不绘制。
+- **已确认的设计基线偏离（不影响验收，均为项目约定）**：悬浮说明采用棋盘上方说明条；海图五层静态展示无横向滚动；全屏结算/通关/每日/教程页沿用各自布局，不额外叠加全局顶栏；设置页以鼠标/触控板操作为主。`keyart/` 三张 PNG 为运行时全幅背景，通过 `drawBackdrop` 绘制并在缺图时回退纯色。
 - **平衡试玩**：以人类试玩评估 `Vortex` 在无 Wave 舰队（破浪强攻队）与高 Ascension 下的难度；需要时改 `encounters.go` 的场地/浮雷/小兵布局或 A 表，并同步 Boss 脚本测试和 `docs/BALANCE.md`。改数值时保留三 Boss 脚本测试的语义（可以改脚本动作，但要重新验证真实通关）。
 - **可选体验**：海图横向滚动动画（目前五层静态完整展示）、更多战斗快速跳过动画选项、设置中键盘调节音量等；均不属于已承诺的验收缺口。
 - **手动可玩性清单**（未来若加人工通测）：Act1 巨钳→Act2 母体→Act3 眼睛→通关页→无尽一轮；每套舰队至少打到 Act2 Boss；checkpoint 保存返回/继续；每日历史切题；清空存档二次确认；存读档损坏恢复。

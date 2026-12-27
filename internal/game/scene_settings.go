@@ -150,7 +150,7 @@ func (s *settingsScene) Update(g *Game, dt float64) {
 
 func (s *settingsScene) Draw(g *Game, dst *ebiten.Image) {
 	a := g.assets
-	vg.FillRect(dst, 0, 0, LogicalW, LogicalH, ColDeep, false)
+	drawBackdrop(dst, a, "keyart/map_bg_640x360.png", 0, 0, LogicalW, LogicalH, ColDeep)
 	drawButton(a, dst, s.backRect, "← 返回 Esc", StyleGhost, s.hover == 11, false, true)
 	a.DrawText(dst, "设置", 320, 8, 12, ColGold, 1)
 	shells := Rect{X: 486, Y: 6, W: 110, H: 24}

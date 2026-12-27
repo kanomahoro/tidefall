@@ -100,7 +100,8 @@ internal/game/vg       仅 UI 层使用的矢量 float 包装（不要引入 cor
 - 悬浮说明统一显示在棋盘上方说明条（`drawTopStrip`），禁止覆盖棋盘上的意图/预览；新增提示请沿用 `tooltip()` 与 `host.Header()` 机制。
 - 新增中文/符号前检查字体覆盖：`go test ./internal/game -run TestFontGlyphCoverage`。Fusion Pixel 12px **没有** `✓ ⚠ ✦ ✔ ␣ ✕` 等字形；已用矢量勾号、`●`、`※`、`＊`、`×` 等替代。不要在 UI 文案中引入未验证的特殊符号或彩色 emoji。
 - 动画/输入锁：`battleController.Update` 在 `anim != nil` 时只推进动画并忽略输入；不要绕过这一层让操作在事件播放期间生效。
-- 颜色/按钮/面板请复用 `ui.go` 与调色板（`Col*`）；矢量绘制优先经 `internal/game/vg` 包装（它接受 int/float32/float64 混用）。直接 `vector.*` 调用需自行处理 float32 与 `DrawPathOptions`。
+- 颜色/按钮/面板请复用 `ui.go` 与调色板（`Col*`）；矢量绘制优先经 `internal/game/vg` 包装（它接受 int/float32/float64 混用）。路径填充/描边必须走 `vg.FillPath` / `vg.StrokePath`（内部已设置 `ColorScale`），直接调用 `vector.FillPath` / `vector.StrokePath` 时也必须自行设置 `DrawPathOptions.ColorScale`，否则默认会画成纯白。
+- 全屏背景统一用 `drawBackdrop`（带图片缺失回退纯色）；可选项卡片统一用 `cardPanelFill()`，避免各页面透明度与回退行为漂移。
 
 ### 4.4 资源、字体与嵌入
 
@@ -135,13 +136,14 @@ internal/game/vg       仅 UI 层使用的矢量 float 包装（不要引入 cor
 6. 如果改了可交付代码/资源：`bash scripts/build.sh` 成功产出 `dist/tidefall.exe` 与 `dist/tidefall-linux-amd64`。
 7. 如果改了 UI/布局/输入/动画：`bash scripts/qa_tour.sh dist/qa` 正常 `exit 0` 并检查相关截图；必要时同步 `docs/screenshots/`。
 
-当前测试资产（v1.0.0 基线 + 验收修复，共 76 个 Test 函数）：
+当前测试资产（v1.0.0 基线 + 验收修复 + v1.0 修复与视觉升级，共 79 个 Test 函数）：
 
+- `cmd/tidefall`：WSL 检测与窗口标题回退、默认中文标题。
 - `internal/core`：规则内核（含 12 个必测边界 + 遗物/卷轴/Boss 机制）。
 - `internal/enemy`：意图规划、召唤延后、嗜水/推挤距离、蟹移动。
 - `internal/run`：流程/存档/解锁/奖励兜底、随机 Bot 全状态机、三个 Boss 的脚本化通关测试（`boss_test.go`）。
 - `internal/puzzle`：确定性、BFS 校验、兜底模板。
-- `internal/game`：教程三关真实规则流程、字体缺字检查、嵌入资源/音频解码测试。
+- `internal/game`：教程三关真实规则流程、字体缺字检查、嵌入资源/音频解码（40 PNG / 16 SFX / 2 BGM）、主菜单续档与优雅退出测试。
 
 已知边界与取舍（详见 `docs/HANDOFF.md`）：
 

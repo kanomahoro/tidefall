@@ -16,16 +16,36 @@ func TestEmbeddedAssetsDecode(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewAssets: %v", err)
 	}
-	if len(a.raw) != 39 {
-		t.Fatalf("expected 39 embedded PNGs to decode, got %d", len(a.raw))
+	if len(a.raw) != 40 {
+		t.Fatalf("expected 40 embedded PNGs to decode, got %d", len(a.raw))
 	}
 	for _, name := range []string{
 		"tiles/land.png", "tiles/high.png", "tiles/water.png", "tiles/land_warning.png",
 		"pieces/anchor.png", "enemies/sea_mine.png", "bosses/boss_eye.png", "ui/tide_shell.png",
 		"nodes/node_battle.png", "relics/relic_impact.png", "scrolls/scroll_raise.png", "sigils/sigil_slot.png",
+		"keyart/menu_bg_640x360.png", "keyart/battle_bg_400x360.png", "keyart/map_bg_640x360.png",
 	} {
 		if _, ok := a.raw[name]; !ok {
 			t.Errorf("missing embedded image %s", name)
+		}
+	}
+	wantBackdrops := map[string][2]int{
+		"keyart/menu_bg_640x360.png":   {640, 360},
+		"keyart/battle_bg_400x360.png": {400, 360},
+		"keyart/map_bg_640x360.png":    {640, 360},
+	}
+	for name, dims := range wantBackdrops {
+		img, ok := a.raw[name]
+		if !ok {
+			continue
+		}
+		if b := img.Bounds(); b.Dx() != dims[0] || b.Dy() != dims[1] {
+			t.Errorf("%s is %dx%d, want %dx%d", name, b.Dx(), b.Dy(), dims[0], dims[1])
+		}
+	}
+	for _, old := range []string{"keyart/tidefall_keyart_640x360.png", "keyart/tidefall_keyart_1280x720.png"} {
+		if _, ok := a.raw[old]; ok {
+			t.Errorf("retired keyart %s is still embedded", old)
 		}
 	}
 }

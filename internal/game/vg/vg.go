@@ -52,3 +52,20 @@ func StrokeCircle(dst *ebiten.Image, cx, cy, r, sw any, clr color.Color, a ...bo
 func StrokeLine(dst *ebiten.Image, x0, y0, x1, y1, sw any, clr color.Color, a ...bool) {
 	vector.StrokeLine(dst, f(x0), f(y0), f(x1), f(y1), f(sw), clr, anti(a))
 }
+
+func pathOpts(clr color.Color, a []bool) *vector.DrawPathOptions {
+	op := &vector.DrawPathOptions{AntiAlias: anti(a)}
+	op.ColorScale.ScaleWithColor(clr)
+	return op
+}
+
+// FillPath fills path with clr. vector.FillPath defaults to opaque white when
+// ColorScale is not set, so path drawing must go through this helper.
+func FillPath(dst *ebiten.Image, path *vector.Path, clr color.Color, a ...bool) {
+	vector.FillPath(dst, path, &vector.FillOptions{}, pathOpts(clr, a))
+}
+
+// StrokePath strokes path with clr and the given width.
+func StrokePath(dst *ebiten.Image, path *vector.Path, sw any, clr color.Color, a ...bool) {
+	vector.StrokePath(dst, path, &vector.StrokeOptions{Width: f(sw)}, pathOpts(clr, a))
+}

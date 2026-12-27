@@ -1216,8 +1216,7 @@ func (c *battleController) Draw(dst *ebiten.Image) {
 	st := c.host.State()
 	// Background.
 	vg.FillRect(dst, 0, 0, LogicalW, LogicalH, ColDeep, false)
-	// Main board area subtle vignette panel.
-	vg.FillRect(dst, 148, 0, 400, LogicalH, mustHex("#173646"), false)
+	drawBackdrop(dst, a, "keyart/battle_bg_400x360.png", 148, 0, 400, LogicalH, mustHex("#173646"))
 
 	// BoardUI.
 	u := c.buildBoardUI(st)

@@ -114,7 +114,12 @@ func (s *resultScene) Draw(g *Game, dst *ebiten.Image) {
 	if !victory {
 		bg = mustHex("#2A1B25")
 	}
-	vg.FillRect(dst, 0, 0, LogicalW, LogicalH, bg, false)
+	drawBackdrop(dst, a, "keyart/map_bg_640x360.png", 0, 0, LogicalW, LogicalH, bg)
+	if victory {
+		vg.FillRect(dst, 0, 0, LogicalW, LogicalH, alpha(ColDeepDark, 0.22), false)
+	} else {
+		vg.FillRect(dst, 0, 0, LogicalW, LogicalH, alpha(mustHex("#2A1B25"), 0.72), false)
+	}
 	for i := 0; i < 6; i++ {
 		y := 290 + float32(i*6)
 		vg.StrokeLine(dst, 0, y, LogicalW, y, 1, alpha(ColCream, 0.04), true)
@@ -300,7 +305,7 @@ func (s *rewardScene) Draw(g *Game, dst *ebiten.Image) {
 	if r == nil {
 		return
 	}
-	vg.FillRect(dst, 0, 0, LogicalW, LogicalH, ColDeep, false)
+	drawBackdrop(dst, a, "keyart/map_bg_640x360.png", 0, 0, LogicalW, LogicalH, ColDeep)
 	// Semi-transparent deep-sea overlay pattern.
 	for i := 0; i < 4; i++ {
 		y := 56 + float32(i*72)
@@ -343,7 +348,7 @@ func (s *rewardScene) Draw(g *Game, dst *ebiten.Image) {
 			yOff = -4
 		}
 		rr := Rect{rect.X, rect.Y + yOff, rect.W, rect.H}
-		fill := alpha(ColPanel, 0.97)
+		fill := cardPanelFill()
 		border := alpha(ColPanelLight, 0.85)
 		kindLabel := "遗物"
 		accent := ColGold
@@ -378,7 +383,7 @@ func (s *rewardScene) Draw(g *Game, dst *ebiten.Image) {
 		if opt.Kind == run.RewardSigil {
 			hint = "点击选择并镶嵌"
 		}
-		a.DrawText(dst, hint, rr.X+rr.W/2, rr.Y+rr.H-18, 12, alpha(accent, 0.9), 1)
+		a.DrawText(dst, hint, rr.X+rr.W/2, rr.Y+rr.H-21, 12, alpha(accent, 0.9), 1)
 	}
 	drawButton(a, dst, s.skipRect(), "跳过", StyleGhost, s.hover == 100, false, true)
 	a.DrawText(dst, "←→ 选择 · Enter 确认 · Esc 跳过", 320, 344, 12, alpha(ColMuted, 0.7), 1)
@@ -562,7 +567,7 @@ func (s *sigilScene) Draw(g *Game, dst *ebiten.Image) {
 	if r == nil {
 		return
 	}
-	vg.FillRect(dst, 0, 0, LogicalW, LogicalH, ColDeep, false)
+	drawBackdrop(dst, a, "keyart/map_bg_640x360.png", 0, 0, LogicalW, LogicalH, ColDeep)
 	drawButton(a, dst, s.back, "← 返回 Esc", StyleGhost, s.hover == 100, false, true)
 	a.DrawText(dst, "镶嵌刻印 · 选择棋子与槽位", 320, 8, 12, ColGold, 1)
 	shells := Rect{X: 486, Y: 6, W: 110, H: 24}
@@ -590,7 +595,7 @@ func (s *sigilScene) Draw(g *Game, dst *ebiten.Image) {
 				compatibleAny = true
 			}
 		}
-		drawPanelSoft(dst, card, alpha(ColPanel, 0.95), alpha(ColPanelLight, 0.8))
+		drawPanelSoft(dst, card, cardPanelFill(), alpha(ColPanelLight, 0.8))
 		a.DrawAssetAlpha(dst, PieceAsset(string(rp.Kind)), card.X+card.W/2, card.Y+44, 56, 1, 0, boolAlpha(compatibleAny || len(rp.Sigils) > 0))
 		a.DrawText(dst, pieceDisplayName(core.Piece{Kind: rp.Kind}), card.X+card.W/2, card.Y+78, 12, ColCream, 1)
 		a.DrawText(dst, fmt.Sprintf("%d 枚刻印 · 最多 2 槽", len(rp.Sigils)), card.X+card.W/2, card.Y+96, 12, alpha(ColMuted, 0.85), 1)
@@ -762,11 +767,7 @@ func (s *serviceScene) Draw(g *Game, dst *ebiten.Image) {
 		return
 	}
 	shore := r.Phase == run.PhaseShrine
-	bg := ColDeep
-	if shore {
-		bg = mustHex("#162B3B")
-	}
-	vg.FillRect(dst, 0, 0, LogicalW, LogicalH, bg, false)
+	drawBackdrop(dst, a, "keyart/map_bg_640x360.png", 0, 0, LogicalW, LogicalH, ColDeep)
 	// Decorative horizontal waves behind cards.
 	for i := 0; i < 5; i++ {
 		y := 60 + float32(i*62)
@@ -805,7 +806,7 @@ func (s *serviceScene) Draw(g *Game, dst *ebiten.Image) {
 			yOff = -4
 		}
 		rr := Rect{rect.X, rect.Y + yOff, rect.W, rect.H}
-		fill := alpha(ColPanel, 0.97)
+		fill := cardPanelFill()
 		border := alpha(ColPanelLight, 0.85)
 		if !opt.Enabled {
 			fill = alpha(ColDeepDark, 0.9)
@@ -852,7 +853,7 @@ func (s *serviceScene) Draw(g *Game, dst *ebiten.Image) {
 		if !opt.Enabled {
 			hintCol = ColDim
 		}
-		a.DrawText(dst, hint, rr.X+rr.W/2, rr.Y+rr.H-22, 12, hintCol, 1)
+		a.DrawText(dst, hint, rr.X+rr.W/2, rr.Y+rr.H-25, 12, hintCol, 1)
 	}
 	a.DrawText(dst, "←→ 选择 · Enter 确认 · Esc 保存并返回主界面", 320, 340, 12, alpha(ColMuted, 0.7), 1)
 	if s.msg != "" && s.msgT > 0 {
@@ -950,7 +951,8 @@ func (s *runVictoryScene) Draw(g *Game, dst *ebiten.Image) {
 	if r == nil {
 		return
 	}
-	vg.FillRect(dst, 0, 0, LogicalW, LogicalH, mustHex("#123344"), false)
+	drawBackdrop(dst, a, "keyart/map_bg_640x360.png", 0, 0, LogicalW, LogicalH, mustHex("#123344"))
+	vg.FillRect(dst, 0, 0, LogicalW, LogicalH, alpha(ColDeepDark, 0.22), false)
 	// Celebratory rays.
 	for i := 0; i < 18; i++ {
 		ang := s.time*0.12 + float64(i)*3.14159/9

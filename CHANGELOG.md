@@ -25,10 +25,26 @@
 
 ### Added
 
+- 接入 `tidefall_bg_pack.zip` 三张像素背景：`assets/keyart/menu_bg_640x360.png`（主界面）、`battle_bg_400x360.png`（战斗/每日残局/教程/Boss 棋盘区 `x=148`）、`map_bg_640x360.png`（海图/舰队/图鉴/设置/奖励/刻印/避风港/神龛/结算/通关页）；新增 `drawBackdrop` 统一绘制并在图片缺失时回退纯色。
+- 新增 `vg.FillPath` / `vg.StrokePath` 路径绘制辅助函数（强制设置 `ColorScale`），新增主菜单退出置位测试与 WSL 窗口标题回退测试。
 - 音效连击动态变调：每个 SFX 启动期预解码后额外生成 ±1 半音 PCM 变体（仍为 44.1kHz 立体声，不创建第二个音频 Context），550ms 内连续触发同名音效时按 +1 → -1 → 原调循环，保持 3 路原调 + 2×2 路变调 Player 轮换。
+
+### Changed
+
+- 视觉通透度与对比度：主菜单左栏底栏 `ColDeepDark` 透明度 `0.94 → 0.84`；舰队/奖励/刻印/避风港/神龛/图鉴等可选卡片统一 `cardPanelFill()`（`alpha(ColPanel, 0.85)`）；`ColMuted` 由 `#9BB0BD` 提亮为 `#B8CBD6`；战斗区、卡片页与结算页按新背景调整遮罩（失败页叠暗红遮罩）。
+- Boss HUD 统一布局：HP 文本、皇冠与顺位徽章由 `bossHUDLayout` 计算并加小型名牌底板，徽章移到 HP 右侧并与底板留 `4px` 间距；漩涡母体精灵 `92 → 78px`，改在棋盘第 3/4 行之间按画家顺序绘制，前景锚点/汐师不再被遮挡。
+- 主菜单退出改为 `Game.quitRequested` → `Game.Update` 返回 `ebiten.Termination`，保存设置与停止 BGM 后优雅退出（QA 巡检仍保留独立自动退出）。
+- 每日/教程/主菜单按钮与卡片底部提示留白：主菜单主标题 `r.Y+1`、副标题 `r.Y+14`；奖励卡提示 `H-21`、避风港/神龛提示 `H-25`。
+
+### Removed
+
+- 移除不再使用的旧参考图 `assets/keyart/tidefall_keyart_640x360.png` 与 `assets/keyart/tidefall_keyart_1280x720.png`（约 1.33 MiB），嵌入 PNG 总数调整为 40。
 
 ### Fixed
 
+- 修复 5 处 `vector.FillPath/StrokePath` 漏设 `ColorScale` 导致纯白遮挡：`ui.go` 的菱形填充/描边与虚线箭头、`board.go` 的实线箭头与 `IntentLeapPush` 弧线现在均按传入颜色渲染（水域微光、筑高高亮与意图预览恢复正常透明度/颜色）。
+- 修复 Boss HP/皇冠与顺位徽章重叠（裂礁巨钳、漩涡母体、渊潮之眼）；修复漩涡母体精灵过大遮挡周围单位。
+- 修复 WSL 环境下中文窗口标题可能乱码：`isWSL()` 检测 `WSL_DISTRO_NAME` 或 `/proc/version` 中的 `microsoft`/`wsl`（忽略大小写），WSL 下标题回退为 `"Tidefall"`，其他平台保持 `"潮汐弈 Tidefall"`。
 - 修复同一结算内地块跨爆炸/连锁波次被重复降级的问题：`Engine` 维护结算级 `dropped` 集合（每次 `flush` 重置），后续爆炸波次不会把已从 `High→Land` 的格子再降为 `Water`；`碎礁之角 ExtraDrop` 作为显式例外保留并正确传递 `cause`。
 - 修复 `BeforePush` 设置负 `IgnoreArmor` 可白嫖护盾、`IntentLeapPush` 误用 `Path[last]` 与多步 `MovePush` 阻挡不回滚、无行动且无卷轴时仍允许手动 `EndTurn`、`WaveStrike` 伪造 `EvtScrollUsed`、`Protected` 与普通降级回调顺序不一致等规则内核边界。
 - 修复潮汐术卷轴使用后未同步回 `RunState.Scrolls` 的问题：现在每次动作/撤销/读档/战斗结算都以战斗内剩余卷轴为准，消耗的卷轴不会在下一场战斗复活，神龛卷轴槽上限也能正确释放。
@@ -49,6 +65,9 @@
 
 ### Docs
 
+- 更新 `assets/ASSETS_INDEX.md`、`README.md` 与 `docs/HANDOFF.md` 的背景素材清单、来源说明与“全幅背景非透明抠图”表述；移除旧 `keyart` 引用，记录新验证结果与 79 个测试函数。
+- `AGENTS.md` 补充 `vg.FillPath` / `vg.StrokePath`、`drawBackdrop`、`cardPanelFill` 与优雅退出的实现约定，并更新测试资产数量。
+- 覆盖 `docs/screenshots/` 全部 24 张 QA 截图（主界面、舰队、海图、战斗/预览/结算、奖励、刻印、避风港、每日、图鉴、设置、教程、三 Boss 等）。
 - 同步更新 `docs/RULES.md`、`docs/HANDOFF.md`、`README.md`、`AGENTS.md` 与 `docs/screenshots/` 验收截图。
 - 移除根目录两份历史归档（原设计文档与原始素材压缩包），清理 `AGENTS.md`、`README.md`、`CHANGELOG.md`、`docs/RULES.md`、`docs/HANDOFF.md`、`assets/ASSETS_INDEX.md` 中的对应引用；运行时素材保留在 `assets/`。
 - 初始化本地 Git 仓库（`main` 分支）：添加 `.gitignore`（忽略 `dist/`、临时文件与本地 replays），首次基线提交纳入源码、`assets/`（含字体）、`docs/` 与 Windows 资源 `.syso`；同步更新 `AGENTS.md`、`README.md`、`docs/HANDOFF.md` 中的仓库状态说明。
@@ -57,8 +76,11 @@
 
 ### Verification
 
-- `go test ./...`（76 个 Test 函数）与 `go test -race ./...` 全绿；`go vet ./...` 无告警。
-- `bash scripts/build.sh` 生成双平台单文件产物；`bash scripts/qa_tour.sh /tmp/opencode/qa-accept-final` 真实窗口巡检 `exit=0` 并目视核对 24 张截图。
+- `go test -count=1 ./...`（79 个 Test 函数）、`go test -race -count=1 ./...` 全绿；`go vet ./...` 无告警；`TestFontGlyphCoverage` 通过；`TestEmbeddedAssetsDecode` 确认 40 PNG 且旧 keyart 已移除。
+- `bash scripts/build.sh` 生成双平台单文件产物：`dist/tidefall.exe` 28,698,112 字节、`dist/tidefall-linux-amd64` 27,943,175 字节。
+- `bash scripts/qa_tour.sh /tmp/opencode/qa-v1-polish2` 与零 CGo 最终二进制巡检（`TIDEFALL_QA_TOUR=/tmp/opencode/qa-v1-final ./dist/tidefall-linux-amd64 ...`）均 `exit=0`，各产出 24 张 PNG；目视确认 F1 颜色、Boss HUD/漩涡遮挡、主菜单与卡片留白、背景接入与卡片通透度正常，最终截图已同步 `docs/screenshots/` 与 README 引用截图。
+- 早期验收：`go test ./...`（76 个 Test 函数）与 `go test -race ./...` 全绿；`go vet ./...` 无告警。
+- 早期验收：`bash scripts/build.sh` 生成双平台单文件产物；`bash scripts/qa_tour.sh /tmp/opencode/qa-accept-final` 真实窗口巡检 `exit=0` 并目视核对 24 张截图。
 
 ## [1.0.0] - 2026-12-27
 

@@ -50,6 +50,20 @@ func drawPanelSoft(dst *ebiten.Image, r Rect, fill, border color.Color) {
 	}
 }
 
+// cardPanelFill is the shared translucent fill for selectable cards so the
+// backdrop stays visible without hurting text contrast.
+func cardPanelFill() color.NRGBA { return alpha(ColPanel, 0.85) }
+
+// drawBackdrop draws a full-bleed art backdrop, falling back to a solid fill
+// when the embedded image is unavailable.
+func drawBackdrop(dst *ebiten.Image, a *Assets, name string, x, y, w, h float64, fallback color.Color) {
+	if a != nil && a.Image(name) != nil {
+		a.DrawImageFull(dst, name, x, y)
+		return
+	}
+	vg.FillRect(dst, x, y, w, h, fallback, false)
+}
+
 // drawButton renders a standard Chinese UI button.
 func drawButton(a *Assets, dst *ebiten.Image, r Rect, label string, style ButtonStyle, hover, active, enabled bool) {
 	fill := ColPanel
@@ -154,7 +168,7 @@ func drawDiamond(dst *ebiten.Image, cx, cy, halfW, halfH float64, fill, stroke c
 		p.LineTo(float32(cx), float32(cy+halfH))
 		p.LineTo(float32(cx-halfW), float32(cy))
 		p.Close()
-		vector.FillPath(dst, &p, &vector.FillOptions{}, &vector.DrawPathOptions{AntiAlias: true})
+		vg.FillPath(dst, &p, fill, true)
 	}
 	if stroke != nil && strokeW > 0 {
 		var p2 vector.Path
@@ -163,7 +177,7 @@ func drawDiamond(dst *ebiten.Image, cx, cy, halfW, halfH float64, fill, stroke c
 		p2.LineTo(float32(cx), float32(cy+halfH))
 		p2.LineTo(float32(cx-halfW), float32(cy))
 		p2.Close()
-		vector.StrokePath(dst, &p2, &vector.StrokeOptions{Width: strokeW}, &vector.DrawPathOptions{AntiAlias: true})
+		vg.StrokePath(dst, &p2, strokeW, stroke, true)
 	}
 }
 
@@ -206,7 +220,7 @@ func drawDashedLine(dst *ebiten.Image, x1, y1, x2, y2, dash, gap, width float64,
 		p.LineTo(float32(bx+px), float32(by+py))
 		p.LineTo(float32(bx-px), float32(by-py))
 		p.Close()
-		vector.FillPath(dst, &p, &vector.FillOptions{}, &vector.DrawPathOptions{AntiAlias: true})
+		vg.FillPath(dst, &p, clr, true)
 	}
 }
 

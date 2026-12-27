@@ -236,7 +236,7 @@ func (s *fleetSelectScene) start(g *Game) {
 
 func (s *fleetSelectScene) Draw(g *Game, dst *ebiten.Image) {
 	a := g.assets
-	vg.FillRect(dst, 0, 0, LogicalW, LogicalH, ColDeep, false)
+	drawBackdrop(dst, a, "keyart/map_bg_640x360.png", 0, 0, LogicalW, LogicalH, ColDeep)
 	// Soft radial-like grid lines for depth.
 	for i := 0; i < 8; i++ {
 		x := float32(i * 96)
@@ -264,7 +264,7 @@ func (s *fleetSelectScene) Draw(g *Game, dst *ebiten.Image) {
 		unlocked := g.save.HasFleet(f.ID)
 		selected := i == s.selected && unlocked
 		hovered := i == s.hover
-		fill := alpha(ColPanel, 0.94)
+		fill := cardPanelFill()
 		border := alpha(ColPanelLight, 0.8)
 		if !unlocked {
 			fill = alpha(ColDeepDark, 0.9)
@@ -275,7 +275,7 @@ func (s *fleetSelectScene) Draw(g *Game, dst *ebiten.Image) {
 			border = ColCream
 		}
 		if selected {
-			fill = mustHex("#1E4762")
+			fill = alpha(mustHex("#1E4762"), 0.92)
 			border = ColGold
 		}
 		drawPanelSoft(dst, r, fill, border)

@@ -206,7 +206,7 @@ func (s *mapScene) Draw(g *Game, dst *ebiten.Image) {
 	if r == nil {
 		return
 	}
-	vg.FillRect(dst, 0, 0, LogicalW, LogicalH, ColDeep, false)
+	drawBackdrop(dst, a, "keyart/map_bg_640x360.png", 0, 0, LogicalW, LogicalH, ColDeep)
 	// Subtle sea-chart grid.
 	for i := 0; i < 9; i++ {
 		x := float32(i * 80)

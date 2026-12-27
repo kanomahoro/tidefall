@@ -3,7 +3,6 @@ package game
 import (
 	"fmt"
 	"image/color"
-	"os"
 	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -97,7 +96,7 @@ func (s *mainMenuScene) rebuild() {
 		if g.audio != nil {
 			g.audio.StopBGM()
 		}
-		os.Exit(0)
+		g.quitRequested = true
 	}})
 	y := 92.0
 	for i := range items {
@@ -157,9 +156,9 @@ func (s *mainMenuScene) Update(g *Game, dt float64) {
 
 func (s *mainMenuScene) Draw(g *Game, dst *ebiten.Image) {
 	a := g.assets
-	// Deep-sea backdrop.
-	vg.FillRect(dst, 0, 0, LogicalW, LogicalH, ColDeep, false)
-	// Living island on the right (unoccupied 6x6 diorama breathing in real time).
+	// Sea backdrop with the living island on the right (unoccupied 6x6
+	// diorama breathing in real time).
+	drawBackdrop(dst, a, "keyart/menu_bg_640x360.png", 0, 0, LogicalW, LogicalH, ColDeep)
 	if g.scratch != nil {
 		g.scratch.Clear()
 		board := baseIslandBoard()
@@ -180,7 +179,7 @@ func (s *mainMenuScene) Draw(g *Game, dst *ebiten.Image) {
 		vg.StrokeLine(dst, float32(x), float32(y), float32(x+w), float32(y), 1, alpha(ColAqua, 0.10), true)
 	}
 	// Left menu panel.
-	vg.FillRect(dst, 0, 0, 240, LogicalH, alpha(ColDeepDark, 0.94), false)
+	vg.FillRect(dst, 0, 0, 240, LogicalH, alpha(ColDeepDark, 0.84), false)
 	vg.FillRect(dst, 239, 0, 1, LogicalH, alpha(ColMuted, 0.25), false)
 	// Title block.
 	a.DrawTextShadowed(dst, "潮汐弈", 136, 18, 24, ColCream, 1)
@@ -210,8 +209,8 @@ func (s *mainMenuScene) Draw(g *Game, dst *ebiten.Image) {
 		if it.accent {
 			lblCol = ColGold
 		}
-		a.DrawText(dst, prefix+it.label, r.X+8, r.Y+2, 12, lblCol, 0)
-		a.DrawText(dst, clipToWidth(a, it.sub, r.W-24), r.X+24, r.Y+16, 12, ColMuted, 0)
+		a.DrawText(dst, prefix+it.label, r.X+8, r.Y+1, 12, lblCol, 0)
+		a.DrawText(dst, clipToWidth(a, it.sub, r.W-24), r.X+24, r.Y+14, 12, ColMuted, 0)
 		if it.done {
 			// Vector check mark for a cleared daily puzzle (font lacks ✓).
 			cx, cy := r.Right()-14, r.Y+9

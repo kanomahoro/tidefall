@@ -304,7 +304,7 @@ func (s *codexScene) activateUnlock(g *Game, idx int) {
 
 func (s *codexScene) Draw(g *Game, dst *ebiten.Image) {
 	a := g.assets
-	vg.FillRect(dst, 0, 0, LogicalW, LogicalH, ColDeep, false)
+	drawBackdrop(dst, a, "keyart/map_bg_640x360.png", 0, 0, LogicalW, LogicalH, ColDeep)
 	drawButton(a, dst, s.backRect, "← 返回 Esc", StyleGhost, s.hoverBtn == 6, false, true)
 	a.DrawText(dst, "图鉴 / 解锁", 320, 8, 12, ColGold, 1)
 	shells := Rect{X: 486, Y: 6, W: 110, H: 24}
@@ -346,16 +346,16 @@ func (s *codexScene) drawEntriesTab(g *Game, dst *ebiten.Image) {
 		r := codexEntryRect(i)
 		selected := i == s.sel[s.tab]
 		hover := i == s.hoverEnt
-		fill := alpha(ColPanel, 0.9)
+		fill := cardPanelFill()
 		border := alpha(ColPanelLight, 0.65)
 		if e.accent {
 			border = alpha(ColOrange, 0.6)
 		}
 		if selected {
-			fill = alpha(ColPanelHi, 0.96)
+			fill = alpha(ColPanelHi, 0.92)
 			border = ColGold
 		} else if hover {
-			fill = alpha(ColPanelHi, 0.9)
+			fill = alpha(ColPanelHi, 0.88)
 			border = ColCream
 		}
 		drawPanelSoft(dst, r, fill, border)
@@ -391,7 +391,7 @@ func (s *codexScene) drawUnlockTab(g *Game, dst *ebiten.Image) {
 		unlocked := g.save.HasFleet(f.ID)
 		hover := s.hoverBtn == i
 		selected := s.unlockSel == i
-		fill := alpha(ColPanel, 0.95)
+		fill := cardPanelFill()
 		border := alpha(ColPanelLight, 0.8)
 		if !unlocked {
 			fill = alpha(ColDeepDark, 0.92)

@@ -7,12 +7,38 @@ import (
 	"image"
 	"log"
 	"os"
+	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
 	"tidefall/internal/game"
 	"tidefall/internal/run"
 )
+
+func windowTitle() string { return windowTitleFor(isWSL()) }
+
+func windowTitleFor(wsl bool) string {
+	if wsl {
+		return "Tidefall"
+	}
+	return "潮汐弈 Tidefall"
+}
+
+func isWSL() bool {
+	return isWSLWith(os.Getenv, os.ReadFile)
+}
+
+func isWSLWith(getenv func(string) string, readFile func(string) ([]byte, error)) bool {
+	if getenv("WSL_DISTRO_NAME") != "" {
+		return true
+	}
+	b, err := readFile("/proc/version")
+	if err != nil {
+		return false
+	}
+	s := strings.ToLower(string(b))
+	return strings.Contains(s, "microsoft") || strings.Contains(s, "wsl")
+}
 
 func main() {
 	seedFlag := flag.Int64("seed", 0, "deterministic run seed (0 = derive from time)")
@@ -39,7 +65,7 @@ func main() {
 	if icon, err := game.WindowIcon(); err == nil {
 		ebiten.SetWindowIcon([]image.Image{icon})
 	}
-	ebiten.SetWindowTitle("潮汐弈 Tidefall")
+	ebiten.SetWindowTitle(windowTitle())
 	ebiten.SetWindowSize(1280, 720)
 	ebiten.SetWindowSizeLimits(640, 360, -1, -1)
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)

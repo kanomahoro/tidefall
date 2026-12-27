@@ -33,7 +33,7 @@ var (
 	ColPanelHi    = mustHex("#21465D")
 	ColPanelLight = mustHex("#2B5873")
 	ColCream      = mustHex("#F1E9D8")
-	ColMuted      = mustHex("#9BB0BD")
+	ColMuted      = mustHex("#B8CBD6")
 	ColDim        = mustHex("#637C8C")
 	ColPlayer     = mustHex("#2F80ED")
 	ColEnemy      = mustHex("#EB5757")

@@ -46,9 +46,10 @@ type Game struct {
 	seedFlag int64
 	dateFlag string
 
-	toast  string
-	toastT float64
-	qa     *qaTour
+	toast         string
+	toastT        float64
+	qa            *qaTour
+	quitRequested bool
 }
 
 // NewGame loads persistent data and prepares the initial menu scene. Assets
@@ -156,6 +157,9 @@ func (g *Game) Update() error {
 	}
 	if g.scene != nil {
 		g.scene.Update(g, dt)
+	}
+	if g.quitRequested {
+		return ebiten.Termination
 	}
 	if g.qa != nil {
 		g.qa.afterUpdate(g)
