@@ -1,0 +1,12 @@
+# Build outputs (run scripts/build.sh to regenerate)
+/dist/
+
+# Temporary / local artifacts
+*.tmp
+*.corrupt-*
+*.test
+replays/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db

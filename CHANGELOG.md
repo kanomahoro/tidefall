@@ -1,0 +1,135 @@
+# Changelog
+
+本文件记录《潮汐弈》Tidefall 的所有重要更改。格式参考 [Keep a Changelog](https://keepachangelog.com/)，版本号与 `internal/game/scene_main_menu.go` 中的 `game.Version` 保持一致。
+
+**维护约定（见 `AGENTS.md`）**
+
+- 所有尚未发布的改动写在 `## [Unreleased]` 下，按 `Added / Changed / Fixed / Removed / Docs / Verification` 分类。
+- 发布时把 `Unreleased` 移到新版本标题下并写上日期；同时更新 `game.Version`、`docs/HANDOFF.md` 的最近验证记录，并运行 `scripts/build.sh`。
+- 规则变化同步 `docs/RULES.md`，数值/解锁/难度变化同步 `docs/BALANCE.md`，UI 变化同步 `docs/screenshots/` 与 README（如涉及）。
+
+## [Unreleased]
+
+<!-- 新改动写在这里。示例：
+### Added
+- ...
+### Changed
+- ...
+### Fixed
+- ...
+### Docs
+- ...
+### Verification
+- `go test ./...` / `bash scripts/build.sh` / `bash scripts/qa_tour.sh`
+-->
+
+### Added
+
+- 音效连击动态变调：每个 SFX 启动期预解码后额外生成 ±1 半音 PCM 变体（仍为 44.1kHz 立体声，不创建第二个音频 Context），550ms 内连续触发同名音效时按 +1 → -1 → 原调循环，保持 3 路原调 + 2×2 路变调 Player 轮换。
+
+### Fixed
+
+- 修复同一结算内地块跨爆炸/连锁波次被重复降级的问题：`Engine` 维护结算级 `dropped` 集合（每次 `flush` 重置），后续爆炸波次不会把已从 `High→Land` 的格子再降为 `Water`；`碎礁之角 ExtraDrop` 作为显式例外保留并正确传递 `cause`。
+- 修复 `BeforePush` 设置负 `IgnoreArmor` 可白嫖护盾、`IntentLeapPush` 误用 `Path[last]` 与多步 `MovePush` 阻挡不回滚、无行动且无卷轴时仍允许手动 `EndTurn`、`WaveStrike` 伪造 `EvtScrollUsed`、`Protected` 与普通降级回调顺序不一致等规则内核边界。
+- 修复潮汐术卷轴使用后未同步回 `RunState.Scrolls` 的问题：现在每次动作/撤销/读档/战斗结算都以战斗内剩余卷轴为准，消耗的卷轴不会在下一场战斗复活，神龛卷轴槽上限也能正确释放。
+- 修复 0% 音量在重启后恢复默认：`LoadSave` 先以默认存档为底再反序列化，`Normalize` 只做 0..1 钳制并保留显式 0。
+- `WarningCells` 现在跳过带 `TideDelay` 的格子：使用退潮令后，本回合不会沉没的格子不再显示红色涨潮预警。
+- Boss 撞向“有棋子占位的高地”改为按普通棋子阻挡结算，不再误触发“撞空高地”直伤；裂礁巨钳坠海震击覆盖周围 8 格（含斜邻）。
+- 藤壶炮手意图选择补全“锚卫优先、近者优先”排序（此前只按方向顺序）。
+- `嗜血冲锋` 每回合最多触发一次（总行动数上限 3）；锚卫筑高不能抬升存活漩涡母体占据的中央 2×2 深水格；A10 也给漩涡母体 1 层护甲以匹配平衡表。
+- 修复战斗右栏两行模式说明与首个上下文按钮重叠、每日残局/教程左栏“已用 x / y 步”溢出 148px 面板的问题。
+- 修复顶部说明条/头部文本截断按字节切 UTF-8 的问题，改为按 rune 截断并追加省略号。
+- 战斗棋盘震动现在真正渲染（此前 `AnimFx.ShakeX/Y` 计算后未应用）；补上地形下沉淡出、320ms 涨潮扫波可视化、独立破盾触发的 50ms 顿帧与 4px 震屏。
+- `turn_end.wav` 现在会在玩家成功结束回合时播放（此前只加载未触发）。
+- 教程第 2 关现在必须真正用筑高阻挡或走出瞄准格；单纯让炮手把锚卫推一格不再误判过关。
+- 每日残局：游玩中 `←/→` 可切换历史日期（与左栏提示一致）；通关结算默认高亮“重试本局”；锚卫阵亡失败后也可撤销上一步；QA 截图改用真实两步解法。
+- 主菜单“继续航程”显示当前海域与 `Hull x/y`（无尽轮次自动压缩显示），已通关每日残局条目增加矢量勾标并截断过长副标题；潮汐贝计数统一显示已入账余额。
+- 刻印镶嵌页支持方向键 + Enter/Space 选择并镶嵌；图鉴解锁页支持方向键 + Enter 解锁舰队/进阶；舰队页支持数字键 1–4 选择/解锁；结算、奖励、服务与教程覆盖层补齐 ↑/↓ 导航。
+- 通关页新增“再开一局”按钮；图鉴 toast 改为在显示时替换底部提示，避免与底栏文字重叠；海图三节点层纵坐标下移，避免“当前”标签压到节点信息条。
+
+### Docs
+
+- 同步更新 `docs/RULES.md`、`docs/HANDOFF.md`、`README.md`、`AGENTS.md` 与 `docs/screenshots/` 验收截图。
+- 移除根目录两份历史归档（原设计文档与原始素材压缩包），清理 `AGENTS.md`、`README.md`、`CHANGELOG.md`、`docs/RULES.md`、`docs/HANDOFF.md`、`assets/ASSETS_INDEX.md` 中的对应引用；运行时素材保留在 `assets/`。
+- 初始化本地 Git 仓库（`main` 分支）：添加 `.gitignore`（忽略 `dist/`、临时文件与本地 replays），首次基线提交纳入源码、`assets/`（含字体）、`docs/` 与 Windows 资源 `.syso`；同步更新 `AGENTS.md`、`README.md`、`docs/HANDOFF.md` 中的仓库状态说明。
+
+### Verification
+
+- `go test ./...`（76 个 Test 函数）与 `go test -race ./...` 全绿；`go vet ./...` 无告警。
+- `bash scripts/build.sh` 生成双平台单文件产物；`bash scripts/qa_tour.sh /tmp/opencode/qa-accept-final` 真实窗口巡检 `exit=0` 并目视核对 24 张截图。
+
+## [1.0.0] - 2026-12-27
+
+首个完整可运行版本：M1–M4 全部落地，含 Linux 与 Windows 单文件构建、自动化测试与真实 Ebitengine QA 巡检。
+
+### Added — 规则内核（`internal/core`）
+
+- 6×6 三层地形（`Water / Land / High`）、贴边坍塌与 10px 高地抬升投影。
+- 四类玩家棋子：锚卫（重甲/筑高）、撞角（移动 + 可选推挤）、跃迁（斜走/直线跳）、汐师（水流的推远/拉近/直击）。
+- 统一推挤/撞击/护盾/坍塌/溺死结算管线：同一次结算内同格最多降 1 级；护盾可挡非潮汐落水与坍塌但不挡潮汐；顺序事件流驱动表现层。
+- 浮雷：阻挡、被推撞/地形变化/水流落地后引爆、十字相邻 4 格降级与连锁、漩涡吞噬特判（不爆炸并伤害 Boss）。
+- 同心环潮汐与 `退潮令`、`滞潮之镜`；渊潮之眼半场循环潮汐（左→右→北→南）。
+- 5 个规则 Hook（回合开始/推挤前/地形降级后/溺死后/涨潮前）+ 可选回调；每回合撤销栈；无合法动作自动跳过；每回合 2 次行动经济与各类重置/额外行动规则。
+- 事件预览：候选动作通过克隆状态调用同一 `Apply` 试算，UI 直接以事件图标/箭头渲染。
+
+### Added — 内容与 Roguelike 系统
+
+- 11 件规则改写遗物：连锁惯性、碎礁之角、嗜血冲锋、反冲靴、双层基岩、怒涛回响、滞潮之镜、浮动浮标、沉船余烬、末日锚链、借力水跃。
+- 4 件诅咒遗物（神龛献祭）：贪食珊瑚、贪潮基座、血祭王冠、锈蚀枪尖。
+- 6 种刻印：重甲、疾风、斜流、破盾、轻身、回响；每枚棋子 2 槽位、兼容性/替换校验、同棋子不可重复。
+- 4 种潮汐术卷轴（最多带 2，不占行动次数）：抬升之石、换位漩涡、退潮令、海震。
+- 4 套舰队：均衡舰队（默认）、破浪强攻队（80 贝）、控潮学者队（140 贝）、孤岛守望队（200 贝）。
+- 三幕（浅滩礁群/漩涡裂谷/渊潮祭坛）× 五层节点图（战斗→避风港/神龛→战斗→战斗→Boss），每幕 3 场战斗 + 1 次服务 + Boss，共 12 战；确定性遭遇选择（12 套常规 + 6 套精英 + 3 个 Boss 场地）。
+- 精英词缀：带盾（额外护盾）、嗜水（意图推挤距离 +1）。
+- 常规敌人：藤壶炮手、礁壳蟹、潮行者；Boss：裂礁巨钳、漩涡母体、渊潮之眼。
+- 奖励系统：常规战 2 遗物 + 1 刻印三选一；精英/Boss 稀有遗物优先，池尽时以 `Hull +1`/20 贝补位；可跳过；刻印领取进入专门镶嵌页（可返回不消耗）。
+- 服务节点：避风港（修复/随机刻印二选一）、潮汐神龛（随机卷轴/献祭 1 Hull 换诅咒遗物二选一，含不可用态与离开兜底）。
+- 通关结算、主航程通关后进入无尽潮汐（每轮非 Boss 护盾、Boss 生命、推挤、贝壳倍率递增）、Ascension 1–10（逐级 50–230 贝解锁，累计修正）、失败/放弃保留已得潮汐贝。
+- 每日残局：本地日期确定性种子、BFS 验证（最短解恰为 2 步、非 1 步平庸局、兜底模板）；历史日期切换；首通 25 贝且同日不重复发奖。
+- 3 关互动教程（坍塌与推挤、意图打断与筑高、潮汐与重甲）；首次进选舰队页默认勾选。
+- 本地存档：`save.json` + `run.json` 原子写入（`.tmp → fsync → rename`）；损坏/未来版本备份 `.corrupt-<nano>` 并回退；每次战斗动作/撤销后自动续档；胜负动画期间退出后启动自动结算；`F10` 导出复现 JSON、`-seed` 固定种子。
+
+### Added — 表现层、资源与工具
+
+- Ebitengine `v2.10.7` + `text/v2`；`640×360` 离屏画布、等比缩放/黑边、F11 全屏、抗锯齿关闭的最近邻合成、HiDPI 与窗口图标。
+- 完整 UI 场景：主界面（实时呼吸的无人 6×6 孤岛）、选舰队、海图、战斗、战斗结算、奖励、刻印镶嵌、避风港、潮汐神龛、通关页、每日残局、教程、设置、图鉴/解锁、暂停覆盖层。
+- 事件驱动动画队列：滑行 140ms + 回弹 60ms、撞击 50ms 顿帧 + 4px 衰减震屏、地形降级/水花粒子、溺死旋转下沉 200ms、涨潮 320ms、Boss 受击、浮雷爆炸粒子等。
+- 音频：单一 `audio.Context(44100)`；16 个 WAV 启动期解码为 3 路轮换 `Player` 池；主题曲 OGG 与战术 BGM WAV 以 `InfiniteLoop` 流式循环且同一时刻仅播一首；静音/音量即时生效。
+- Fusion Pixel 12px 比例 zh_hans `v2026.11.10`（OFL 1.1）完整内嵌，附许可证与 SHA-256；启动期一次性预滤缩放缓存替代运行时对大图做最近邻抽稀。
+- 素材全部 `//go:embed`（39 PNG + 16 SFX + 2 BGM + 字体）；`assets/tidefall.ico` 经 `rsrc v0.10.2` 生成 `cmd/tidefall/rsrc_windows_amd64.syso`，附 PerMonitorV2 DPI 清单。
+- 开发/验收工具：`TIDEFALL_QA_TOUR` 合成鼠标点击 + 截图巡检（24 张，`scripts/qa_tour.sh`）；`scripts/build.sh` 一键测试 + 双平台构建。
+
+### Added — 默认设计与文档
+
+- `docs/RULES.md`：记录设计基线未写死规则的默认裁决与完整结算契约（Boss 行为与场地、诅咒、词缀、退潮令按 2 次潮汐延迟、统一结算顺序、存档约定等）。
+- `docs/BALANCE.md`：舰队、解锁定价、A1–A10、无尽缩放、贝壳公式、奖励池、遗物稀有度、遭遇概览。
+- `docs/HANDOFF.md`：项目当前状态、验证记录、目录导览与新会话建议。
+- `README.md`、`assets/fonts/README.md`、`AGENTS.md`；`docs/screenshots/` 24 张验收截图。
+
+### Changed — 相对早期设计基线的默认取舍
+
+- 每幕节点图固定为 5 层（战斗→服务→战斗→战斗→Boss），确保每局稳定 3 战 + 服务 + Boss。
+- Boss 数值/场地与攻击方式按可玩性补全：裂礁巨钳在 `P` 场地 (1,2)（上方 (0,2) 深水缺口，2 枚浮雷）；漩涡母体在 `V` 场地（`(4,3)/(5,3)` 双 High 栖架）；渊潮之眼在 `X` 场地 (1,2)（上方 (0,2) 深水缺口），移除普通攻击意图、压力来自半场潮汐与半血后每 3 回合召唤。
+- 按棋子种类分配 Boss 出生位（`playerSpawnsFor`）：锚卫在右侧安全位，首个汐师在关键输出位，其余按顺序补位；确保默认均衡舰队有脚本化的 3/5/6 回合通关路线，同时兼容其他舰队编制。
+- `退潮令` 实现为对 `NextTideCells` 每格 +2 层，每次潮汐消耗 1 层（延后 2 次潮汐）。
+- 汐师水流把目标推入水/溺死时仍使目标原格降级（护盾救下或 Boss 水域回调吞掉时除外）。
+- 连锁惯性仅把推力传给非玩家挡路者，避免把己方棋子作为连锁目标推走。
+
+### Known Limitations / 备注
+
+- Windows `dist/tidefall.exe` 已交叉编译并确认含 `.rsrc` 资源段，但当前 Linux 环境未实际在 Windows 桌面启动验收。
+- v1.0.0 未实现连击动态变调（已在 `Unreleased` 补齐）：当时音效池使用 3 路并发轮换与动态音量，不做运行时重采样。
+- 悬浮说明固定在棋盘上方说明条显示，不跟随鼠标；海图五层在 `640×360` 内完整显示，无横向滚动。
+- 随机 Bot 测试用于防 panic/软锁与状态一致性；人类试玩手感与各舰队在 Vortex/高 Ascension 下的精细平衡仍建议后续实测调优。
+
+### Verification
+
+- `go test ./...`：61 个 Test 函数全绿（core 31 + run/enemy/game/puzzle）。
+- `go test -race ./internal/core/...` 与对 `internal/run`、`internal/enemy`、`internal/puzzle`、`internal/game` 的 `-race`：全绿。
+- `go vet ./...`：无告警。
+- `bash scripts/build.sh`：成功生成 `dist/tidefall.exe`（约 28MB）与 `dist/tidefall-linux-amd64`（约 28MB），均 `CGO_ENABLED=0`。
+- `bash scripts/qa_tour.sh /tmp/opencode/qa-script`：真实 Ebitengine 窗口 + 合成点击，`exit=0`，产出 24 张 PNG；其中包括教程过关、暂停菜单、完整玩家动作 → 结束回合 → 敌方回合实测。
+- 最终 `CGO_ENABLED=0` 的 `dist/tidefall-linux-amd64` 再次直接跑完整 QA 巡检：`exit=0`，24 张 PNG；`ldd` 仅依赖 `libdl/libpthread/libc`（X11/GL/Pulse 由 `purego` 运行时加载，当前环境均可用；`libasound.so.2` 是官方可选 ALSA 回退，缺失不阻塞运行）。
+- 对照 Ebitengine v2.10.7 官方 Linux 安装文档核对：Go 1.25+、纯 Go 构建无需 C 编译器/开发头文件；运行环境必需 `libX11` + `libGL`/`libGLX` + 可用 X11/XWayland 显示，推荐扩展 `libXcursor/libXi/libXinerama/libXrandr/libXrender/libXext`，音频首选 PulseAudio 兼容服务（纯 Go 客户端，无需 `libpulse`），ALSA `libasound.so.2` 仅作回退。当前环境必需与推荐库全部就绪，用户已实际运行确认声音正常输出。
+- 三个 Boss 脚本测试（`internal/run/boss_test.go`）：裂礁巨钳 5 回合、漩涡母体 3 回合、渊潮之眼 6 回合，默认均衡舰队通关并触发 Boss 奖励/通关流程。
+- Linux 发布二进制启动冒烟通过；Windows PE 含 `.rsrc`（图标 + DPI 清单）。
