@@ -377,7 +377,7 @@ func (s *fleetSelectScene) Draw(g *Game, dst *ebiten.Image) {
 		vg.StrokeLine(dst, 19, 330, 22, 333, 2, ColGold, true)
 		vg.StrokeLine(dst, 22, 333, 28, 325, 2, ColGold, true)
 	}
-	a.DrawText(dst, "1 分钟上手（3 关互动教程）", 36, 323, 12, ColCream, 0)
+	a.DrawText(dst, "1 分钟上手（5 关互动教程）", 36, 323, 12, ColCream, 0)
 	a.DrawTextShadowed(dst, "T 切换 · ←→ 选舰队 · Enter 启航", 16, 338, 12, ColMuted, 0)
 
 	// Start button.

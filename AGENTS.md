@@ -37,7 +37,7 @@ bash scripts/build.sh
 # 仅重新生成 Windows 图标/DPI 清单资源
 REGEN_ICON=1 bash scripts/build.sh
 
-# 真实 Ebitengine 窗口 + 合成点击巡检（自动退出，输出 27 张 PNG）
+# 真实 Ebitengine 窗口 + 合成点击巡检（自动退出，输出 28 张 PNG）
 bash scripts/qa_tour.sh dist/qa
 ```
 
@@ -145,7 +145,7 @@ internal/game/vg       仅 UI 层使用的矢量 float 包装（不要引入 cor
 - `internal/enemy`：意图规划、召唤延后、嗜水/推挤距离、蟹移动。
 - `internal/run`：流程/存档/解锁/奖励兜底、随机 Bot 全状态机、三个 Boss 的脚本化通关测试（`boss_test.go`）。
 - `internal/puzzle`：确定性、BFS 校验、兜底模板。
-- `internal/game`：教程三关真实规则流程、字体缺字检查、嵌入资源/音频解码（40 PNG / 16 SFX / 2 BGM）、主菜单续档、优雅退出、文字整数像素对齐、窄栏文案与卡片描述宽度测试。
+- `internal/game`：5 关教程真实规则流程、字体缺字检查、嵌入资源/音频解码（40 PNG / 16 SFX / 2 BGM）、主菜单续档、优雅退出、文字整数像素对齐、窄栏文案与卡片描述宽度测试。
 
 已知边界与取舍（详见 `docs/HANDOFF.md`）：
 
@@ -160,4 +160,12 @@ internal/game/vg       仅 UI 层使用的矢量 float 包装（不要引入 cor
 - `bash scripts/build.sh`（`REGEN_ICON=1` 仅在图标/清单改动时需要）。
 - 产物：`dist/tidefall.exe`（Windows amd64，`CGO_ENABLED=0 -trimpath -ldflags="-s -w -H=windowsgui"`，内嵌图标 + PerMonitorV2 清单）与 `dist/tidefall-linux-amd64`。
 - 不要提交/保留 `/tmp` 以外的调试配置目录；`dist/qa` 若为临时巡检输出，按需保留或清理，不要覆盖 `docs/screenshots` 以外的正式文档。
-- 已初始化本地 Git 仓库（`main` 分支）；`.gitignore` 忽略 `dist/`、临时文件与本地 replays。首次基线提交包含源码、`assets/`（含字体）、`docs/` 与 `cmd/tidefall/rsrc_windows_amd64.syso`；`dist/` 可随时用 `bash scripts/build.sh` 重新生成。
+- 已初始化本地 Git 仓库（`main` 分支）；`.gitignore` 忽略 `dist/`、临时文件与本地 replays。UI/教程基线包含 5 关新手教程、28 张 QA 截图与 98 个 Test 函数。
+
+## 7. 棋盘与教程实现约定（2027-01-01 增补）
+
+- 棋盘保持逐格画家顺序：地块 → 该格地面高亮/悬停/投影 → 该格棋子 → 顶层 `▲`/意图/预览，不要把所有棋子和地块拆成两趟，否则前排 `High` 会失去对后排棋子的遮挡。
+- 棋子绘制尺寸与脚底基线集中由 `pieceRenderSize` / `pieceCenterOffsetY` 提供；调尺寸时必须同时检查投影、护盾/精英角标、Boss HUD 与意图徽章锚点。
+- 棋盘反馈分层：涨潮预警用青蓝框/水波（`drawTideWarningOverlay`），敌方攻击用红橙意图线与箭头；已行动棋子始终带脚边标记，`ResetTokens` 可用时改金色 `+`。
+- 新手教程按 `tutorialDefs` 驱动（当前 5 关），关卡数一律用 `len(tutorialDefs)`；第 5 关带卷轴，`host.allowScroll = len(state.Scrolls) > 0` 且简单左栏必须渲染真实卷轴槽，不能只开输入判定。
+- 战斗顶部说明条只容纳 2 行 tooltip；`pieceDisplayDesc`、按钮提示与教程顶栏文案改动后跑 `TestPieceDescriptionsFitTooltip`、`TestTutorialHeadersFitTopStrip` 与 `TestRightPanelCopyFits`。

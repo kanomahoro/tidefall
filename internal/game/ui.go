@@ -193,6 +193,24 @@ func drawDiamond(dst *ebiten.Image, cx, cy, halfW, halfH float64, fill, stroke c
 	}
 }
 
+// drawEllipseFill fills an axis-aligned ellipse with a vector polygon. It is
+// used for soft ground-contact shadows under board pieces.
+func drawEllipseFill(dst *ebiten.Image, cx, cy, rx, ry float64, clr color.Color) {
+	const segments = 20
+	var p vector.Path
+	for i := 0; i < segments; i++ {
+		ang := float64(i) * 2 * math.Pi / segments
+		x, y := float32(cx+rx*math.Cos(ang)), float32(cy+ry*math.Sin(ang))
+		if i == 0 {
+			p.MoveTo(x, y)
+		} else {
+			p.LineTo(x, y)
+		}
+	}
+	p.Close()
+	vg.FillPath(dst, &p, clr, true)
+}
+
 // drawBar draws a horizontal progress bar.
 func drawBar(dst *ebiten.Image, r Rect, frac float64, fill, back color.Color) {
 	frac = clampF(frac, 0, 1)

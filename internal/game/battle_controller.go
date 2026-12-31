@@ -494,12 +494,12 @@ func (c *battleController) computeButtons(st *core.BattleState) []uiButton {
 	case ModePiece:
 		if p := st.PieceByID(c.selectedID); p != nil {
 			if p.Kind == core.PieceAnchor {
-				add("anchor_move", "移动", true, !c.anchorRaiseMode, StyleTab)
-				add("anchor_raise", "筑高", true, c.anchorRaiseMode, StyleTab)
+				add("anchor_move", "移动 (1)", true, !c.anchorRaiseMode, StyleTab)
+				add("anchor_raise", "筑高 (1)", true, c.anchorRaiseMode, StyleTab)
 				add("cancel", "取消", true, false, StyleGhost)
 			} else if p.Kind == core.PieceWave {
-				add("wave_move", "移动", true, !c.waveSkillMode, StyleTab)
-				add("wave_skill", "水流", true, c.waveSkillMode, StyleTab)
+				add("wave_move", "移动 (1)", true, !c.waveSkillMode, StyleTab)
+				add("wave_skill", "水流 (1)", true, c.waveSkillMode, StyleTab)
 				add("cancel", "取消", true, false, StyleGhost)
 			} else {
 				add("cancel", "取消", true, false, StyleGhost)
@@ -1290,7 +1290,9 @@ func (c *battleController) buildBoardUI(st *core.BattleState) BoardUI {
 			}
 		}
 		u.Preview = c.preview
-		// Dim player pieces that have exhausted their individual allowance.
+		u.ResetTokens = st.ResetTokens
+		// Mark every spent player piece, including when a reset token can give
+		// it another action; the renderer switches the marker to gold.
 		anchorOnly := st.OnlyAnchorAlive()
 		for _, p := range st.Pieces {
 			if !p.Alive || p.Team != core.TeamPlayer {
@@ -1300,7 +1302,7 @@ func (c *battleController) buildBoardUI(st *core.BattleState) BoardUI {
 			if p.Kind == core.PieceAnchor && st.HasRelic(core.RelicDoomChain) && anchorOnly {
 				allowance = 2
 			}
-			if p.Acted >= allowance && st.ResetTokens <= 0 {
+			if p.Acted >= allowance {
 				u.ActedIDs[p.ID] = true
 			}
 		}
@@ -1555,11 +1557,55 @@ func (c *battleController) drawTideSweep(dst *ebiten.Image) {
 	}
 }
 
+func modeButtonTooltip(id string) (title, desc string, ok bool) {
+	switch id {
+	case "ram_skip":
+		return "不推挤", "只完成撞角移动，不推挤相邻敌人。", true
+	case "wave_push":
+		return "推远", "沿水流方向把首个目标推远 1 格，其原格降 1 级。", true
+	case "wave_pull":
+		return "拉近", "沿水流方向把首个目标拉近 1 格，其原格降 1 级。", true
+	case "wave_strike":
+		return "直击", "不移动目标，直接造成 1 点伤害（用于漩涡等 Boss）。", true
+	case "anchor_move", "wave_move":
+		return "移动 (1)", "消耗 1 次行动移动这枚棋子；离开起点会使其降 1 级。", true
+	case "anchor_raise":
+		return "筑高 (1)", "消耗 1 次行动，把相邻空地或浅水抬升 1 级。", true
+	case "wave_skill":
+		return "水流 (1)", "消耗 1 次行动施放水流：选择目标后决定推远/拉近/直击。", true
+	}
+	return "", "", false
+}
+
+// previewMoveCollapses reports whether hovering a move candidate would drop
+// the moving piece's origin tile.
+func previewMoveCollapses(pv *PreviewOverlay, st *core.BattleState) bool {
+	if pv == nil || st == nil || pv.Action.Type != core.ActionMove {
+		return false
+	}
+	p := st.PieceByID(pv.Action.PieceID)
+	if p == nil {
+		return false
+	}
+	for _, ev := range pv.Events {
+		if ev.Type == core.EvtTerrainDrop && ev.Pos == p.Pos {
+			return true
+		}
+	}
+	return false
+}
+
 func (c *battleController) tooltip(st *core.BattleState) (title, desc string, ok bool) {
 	if c.anim != nil || c.pause {
 		return "", "", false
 	}
-	// Hover relic > scroll > enemy/piece > header.
+	// Contextual action-button help takes priority while hovering the button.
+	if b, has := c.buttonAt(c.g.mx, c.g.my); has {
+		if t, d, ok := modeButtonTooltip(b.id); ok {
+			return t, d, true
+		}
+	}
+	// Hover relic > scroll > enemy/piece > preview note > header.
 	if c.hoverRelic != "" {
 		d := relic.MustRelic(c.hoverRelic)
 		return d.Name, d.Category.Label() + " · " + d.Desc, true
@@ -1591,6 +1637,9 @@ func (c *battleController) tooltip(st *core.BattleState) (title, desc string, ok
 			}
 			return title, desc, true
 		}
+	}
+	if previewMoveCollapses(c.preview, st) {
+		return "移动预览", "离开后，起点地块会降 1 级。", true
 	}
 	return "", "", false
 }
@@ -1628,13 +1677,13 @@ func pieceDisplayDesc(p core.Piece) string {
 	}
 	switch p.Kind {
 	case core.PieceAnchor:
-		return "十字走 1 格。可筑高相邻 1 格空地（不移动）。重甲抵挡 1 次非潮汐致命伤，不防涨潮。"
+		return "【二选一】十字走 1 格或筑高相邻空地，耗 1 行动。离开起点降 1 级。重甲挡 1 次非潮汐致命伤，不防潮汐。"
 	case core.PieceRam:
-		return "十字走 1–2 格，移动后可推挤相邻 1 枚敌方棋子 1 格。只坍塌起点格。"
+		return "【移动+推挤】十字走 1–2 格，耗 1 行动；落点旁可推敌 1 格。离开起点降 1 级。"
 	case core.PieceSkip:
-		return "斜走 1 格，或直线越过 1 格跳至第 2 格；落点须为空陆地。"
+		return "【移动】斜走 1 格或直跳 2 格，耗 1 行动。直跳可越过 1 格；落点须为空陆地，仅离开的起点降 1 级。"
 	case core.PieceWave:
-		return "十字走 1 格。可放弃移动施放水流：推远/拉近直线 2–3 格内首个棋子，并使其原格降 1 级。"
+		return "【二选一】十字走 1 格，或施放水流，耗 1 行动。水流推远/拉近首个目标并使其原格降 1 级；离开起点也降 1 级。"
 	}
 	return ""
 }
@@ -1642,9 +1691,6 @@ func pieceDisplayDesc(p core.Piece) string {
 func intentSummary(in core.Intent) string {
 	switch in.Kind {
 	case core.IntentPush:
-		if in.Note == "gaze" {
-			return fmt.Sprintf("向%s推挤 %d 格", dirName(in.Dir), maxInt(1, in.Amount))
-		}
 		return fmt.Sprintf("向%s推挤 %d 格", dirName(in.Dir), maxInt(1, in.Amount))
 	case core.IntentMovePush:
 		if in.Note == "move" {
@@ -1724,9 +1770,9 @@ func (c *battleController) drawLeftPanel(dst *ebiten.Image, st *core.BattleState
 	warn := core.WarningCells(st)
 	if len(warn) > 0 {
 		blink := 0.65 + 0.35*math.Sin(c.time*7)
-		a.DrawText(dst, "※ 本回合结束涨潮！", 14, 84, 12, alpha(ColWarn, float32(blink)), 0)
+		a.DrawText(dst, "※ 本回合结束涨潮！", 14, 84, 12, alpha(ColAqua, float32(blink)), 0)
 	} else {
-		a.DrawText(dst, "涨潮将吞没红框地块", 14, 84, 12, ColMuted, 0)
+		a.DrawText(dst, "涨潮将吞没蓝框地块", 14, 84, 12, ColMuted, 0)
 	}
 
 	// Actions.
@@ -1765,34 +1811,40 @@ func (c *battleController) drawLeftPanel(dst *ebiten.Image, st *core.BattleState
 	}
 
 	// Scrolls.
-	a.DrawText(dst, "潮汐术", 10, 251, 12, ColMuted, 0)
+	a.DrawText(dst, "潮汐术卷轴", 10, 251, 12, ColMuted, 0)
 	if c.host.AllowScrolls() {
-		for i := 0; i < 2; i++ {
-			r := scrollSlotRect(i)
-			active := c.activeScroll != "" && i < len(st.Scrolls) && st.Scrolls[i] == c.activeScroll && c.mode >= ModeScrollRaise
-			if i < len(st.Scrolls) {
-				d := relic.MustScroll(st.Scrolls[i])
-				fill := alpha(ColPanel, 0.9)
-				border := alpha(ColPanelLight, 0.9)
-				if active {
-					border = ColGold
-					fill = alpha(ColPanelHi, 0.95)
-				} else if c.hoverScroll == i {
-					border = ColCream
-					fill = alpha(ColPanelHi, 0.9)
-				}
-				drawPanelSoft(dst, r, fill, border)
-				a.DrawAsset(dst, d.Icon, r.X+r.W/2, r.Y+r.H/2, 32)
-			} else {
-				drawPanelSoft(dst, r, alpha(ColPanel, 0.4), alpha(ColDim, 0.4))
-				a.DrawText(dst, "+", r.X+r.W/2, r.Y+9, 12, alpha(ColDim, 0.85), 1)
-			}
-		}
+		c.drawScrollSlotRow(dst, a, st)
 		a.DrawText(dst, "点卷轴施放，不占行动", 10, 311, 12, alpha(ColMuted, 0.9), 0)
 	} else {
 		a.DrawText(dst, "残局不携带卷轴/遗物", 10, 272, 12, alpha(ColMuted, 0.75), 0)
 	}
 	a.DrawText(dst, "1-4 选子 · 悬停预览", 10, 332, 12, alpha(ColDim, 0.95), 0)
+}
+
+// drawScrollSlotRow renders the two shared scroll slots and their hover/active
+// state. Tutorial sandboxes with a scroll use the same row in the simple panel.
+func (c *battleController) drawScrollSlotRow(dst *ebiten.Image, a *Assets, st *core.BattleState) {
+	for i := 0; i < 2; i++ {
+		r := scrollSlotRect(i)
+		active := c.activeScroll != "" && i < len(st.Scrolls) && st.Scrolls[i] == c.activeScroll && c.mode >= ModeScrollRaise
+		if i < len(st.Scrolls) {
+			d := relic.MustScroll(st.Scrolls[i])
+			fill := alpha(ColPanel, 0.9)
+			border := alpha(ColPanelLight, 0.9)
+			if active {
+				border = ColGold
+				fill = alpha(ColPanelHi, 0.95)
+			} else if c.hoverScroll == i {
+				border = ColCream
+				fill = alpha(ColPanelHi, 0.9)
+			}
+			drawPanelSoft(dst, r, fill, border)
+			a.DrawAsset(dst, d.Icon, r.X+r.W/2, r.Y+r.H/2, 32)
+		} else {
+			drawPanelSoft(dst, r, alpha(ColPanel, 0.4), alpha(ColDim, 0.4))
+			a.DrawText(dst, "+", r.X+r.W/2, r.Y+9, 12, alpha(ColDim, 0.85), 1)
+		}
+	}
 }
 
 func (c *battleController) drawSimpleLeftPanel(dst *ebiten.Image, st *core.BattleState) {
@@ -1869,6 +1921,11 @@ func (c *battleController) drawSimpleLeftPanel(dst *ebiten.Image, st *core.Battl
 	if ny < 180 {
 		a.DrawParagraph(dst, "按上方提示\n完成本关。", 14, ny, 120, 12, 15, ColCream)
 	}
+	if c.host.AllowScrolls() {
+		a.DrawText(dst, "潮汐术卷轴", 10, 251, 12, ColMuted, 0)
+		c.drawScrollSlotRow(dst, a, st)
+		a.DrawText(dst, "点卷轴施放，不占行动", 10, 311, 12, alpha(ColMuted, 0.9), 0)
+	}
 	a.DrawText(dst, "Z 撤销 · Esc 退出", 10, 332, 12, alpha(ColDim, 0.95), 0)
 }
 
@@ -1912,12 +1969,13 @@ func (c *battleController) drawRightPanel(dst *ebiten.Image, st *core.BattleStat
 	case "puzzle":
 		hints = []string{"1-4 选子", "Z/右键 撤销", "点高亮格行动", "Esc 取消/退出"}
 	case "tutorial":
-		hints = []string{"Z/右键 撤销", "Tab 切换模式", "Space 结束", "Esc 取消/退出"}
+		// Keep the full shortcut list; Z/Esc are also repeated on the left rail.
+		hints = []string{"1-4 选子", "Z/右键 撤销", "Tab 切换模式", "Space 结束", "Esc 取消/退出"}
 	default:
 		hints = []string{"1-4 选子", "Z/右键 撤销", "Tab 切换模式", "Esc 取消/暂停"}
 	}
 	for i, h := range hints {
-		a.DrawText(dst, h, x, 44+float64(i)*15, 12, alpha(ColMuted, 0.9), 0)
+		a.DrawText(dst, h, x, 40+float64(i)*13, 12, alpha(ColMuted, 0.9), 0)
 	}
 	// Mode instruction, or a contextual idle tip. The rail is only 82px wide,
 	// so copy is authored as explicit short lines instead of free wrapping.
@@ -1926,18 +1984,15 @@ func (c *battleController) drawRightPanel(dst *ebiten.Image, st *core.BattleStat
 			lines = lines[:2]
 		}
 		for i, ln := range lines {
-			a.DrawText(dst, ln, x, 106+float64(i)*13, 12, ColGold, 0)
+			a.DrawText(dst, ln, x, 105+float64(i)*13, 12, ColGold, 0)
 		}
 	} else {
-		lines := rightPanelTips[c.host.PanelMode()]
-		if len(lines) == 0 {
-			lines = rightPanelTips["run"]
-		}
+		lines := c.idleTipLines(st)
 		if len(lines) > 5 {
 			lines = lines[:5]
 		}
 		for i, ln := range lines {
-			a.DrawText(dst, ln, x, 106+float64(i)*14, 12, alpha(ColMuted, 0.9), 0)
+			a.DrawText(dst, ln, x, 105+float64(i)*14, 12, alpha(ColMuted, 0.9), 0)
 		}
 	}
 	// Turn banner only for real run battles (puzzles/tutorials don't track rounds in the same way).
@@ -1946,11 +2001,48 @@ func (c *battleController) drawRightPanel(dst *ebiten.Image, st *core.BattleStat
 	}
 }
 
-// rightPanelTips holds curated short lines for the 82px-wide right rail.
-var rightPanelTips = map[string][]string{
-	"run":      {"选棋子或卷轴", "行动 1 次后", "按 Space", "结束回合。"},
-	"puzzle":   {"点棋子，再点", "高亮格行动。", "最多 2 步，", "Z 可撤销。"},
-	"tutorial": {"按上方提示", "完成本关。"},
+// idleTipLines returns curated short lines for the 82px-wide right rail. The
+// run tips follow the current action state instead of freezing at "行动 1 次".
+func (c *battleController) idleTipLines(st *core.BattleState) []string {
+	switch c.host.PanelMode() {
+	case "run":
+		return runIdleTips(st, core.LegalActions(st, c.host.Rules()))
+	case "puzzle":
+		return []string{"最多 2 步", "让 ★ 落水"}
+	case "tutorial":
+		// The left rail/top strip already carry the level goal; avoid repeating it.
+		return nil
+	}
+	return nil
+}
+
+func runIdleTips(st *core.BattleState, legal []core.Action) []string {
+	canPiece, canEnd, canScroll := false, false, false
+	for _, a := range legal {
+		switch {
+		case a.Type == core.ActionEndTurn:
+			canEnd = true
+		case a.Type >= core.ActionScrollRaise:
+			canScroll = true
+		default:
+			canPiece = true
+		}
+	}
+	remaining := st.ActionsLimit - st.ActionsUsed
+	switch {
+	case remaining > 0 && canPiece && st.ActionsUsed == 0:
+		return []string{"每子限 1 次", "点棋子行动", "行动后可结束"}
+	case remaining > 0 && canPiece:
+		return []string{"可再动 1 子", "或按 Space", "结束回合"}
+	case canScroll && !canPiece:
+		return []string{"可用卷轴", "或按 Space", "结束回合"}
+	case canEnd && remaining > 0:
+		return []string{"无棋子可动", "或按 Space", "结束回合"}
+	case canEnd:
+		return []string{"行动已用尽", "按 Space", "结束回合"}
+	default:
+		return []string{"等待行动", "结束回合"}
+	}
 }
 
 // modeLinesFor returns curated two-line mode copy for the right rail.

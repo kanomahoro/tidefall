@@ -28,6 +28,7 @@
 - 接入三张配套像素背景（原外部素材包已移除，PNG 保留在 `assets/keyart/` 并内嵌进二进制）：`assets/keyart/menu_bg_640x360.png`（主界面）、`battle_bg_400x360.png`（战斗/每日残局/教程/Boss 棋盘区 `x=148`）、`map_bg_640x360.png`（海图/舰队/图鉴/设置/奖励/刻印/避风港/神龛/结算/通关页）；新增 `drawBackdrop` 统一绘制并在图片缺失时回退纯色。
 - 新增 `vg.FillPath` / `vg.StrokePath` 路径绘制辅助函数（强制设置 `ColorScale`），新增主菜单退出置位测试与 WSL 窗口标题回退测试。
 - 音效连击动态变调：每个 SFX 启动期预解码后额外生成 ±1 半音 PCM 变体（仍为 44.1kHz 立体声，不创建第二个音频 Context），550ms 内连续触发同名音效时按 +1 → -1 → 原调循环，保持 3 路原调 + 2×2 路变调 Player 轮换。
+- 新手教程扩充为 5 关互动残局：坍塌与推挤、碰撞降级与高地、意图打断与拉偏、跃迁与浮雷连锁、潮汐/重甲/卷轴；第 5 关在教程简单左栏中显示真实卷轴槽，并将 `allowScroll` 按关卡库存开启。
 
 ### Changed
 
@@ -36,7 +37,9 @@
 - Boss HUD 统一布局：HP 文本、皇冠与顺位徽章由 `bossHUDLayout` 计算并加小型名牌底板，徽章移到 HP 右侧并与底板留 `4px` 间距；漩涡母体精灵 `92 → 78px`，改在棋盘第 3/4 行之间按画家顺序绘制，前景锚点/汐师不再被遮挡。
 - 主菜单退出改为 `Game.quitRequested` → `Game.Update` 返回 `ebiten.Termination`，保存设置与停止 BGM 后优雅退出（QA 巡检仍保留独立自动退出）。
 - 每日/教程/主菜单按钮与卡片底部提示留白：主菜单主标题 `r.Y+1`、副标题 `r.Y+14`；奖励卡提示 `H-21`、避风港/神龛提示 `H-25`。
-- 排版与窄栏布局：战斗/每日/教程右栏改用 `rightPanelTips` 与 `modeLinesFor` 人工短句/显式分行（配合 `TestRightPanelCopyFits` 约束 82px 宽度）；战斗左栏底提示缩短为 `点卷轴施放，不占行动`（原宽 144px 超出 138px 限宽，新文案 120px 留足 10px 右边距）；教程左栏用 `LeftHeader()` 输出两行目标标题与均衡说明；避风港/神龛刻印服务描述改为 `（需选棋子与槽位）`、服务卡加高到 `200`；暂停面板加高到 `230` 并下移底部提示；每日结算按钮上移/提示留白；奖励页“跳过”按钮上移；通关页面板加宽到 `W=448` 并缩短无尽说明；失败结算长句改写；舰队描述显式分行并消除专有名词/孤字断行。
+- 排版与窄栏布局：战斗/每日/教程右栏改用 `idleTipLines` 与 `modeLinesFor` 人工短句/显式分行（配合 `TestRightPanelCopyFits` 约束 82px 宽度）；战斗左栏底提示缩短为 `点卷轴施放，不占行动`（原宽 144px 超出 138px 限宽，新文案 120px 留足 10px 右边距）；教程左栏用 `LeftHeader()` 输出两行目标标题与均衡说明；避风港/神龛刻印服务描述改为 `（需选棋子与槽位）`、服务卡加高到 `200`；暂停面板加高到 `230` 并下移底部提示；每日结算按钮上移/提示留白；奖励页“跳过”按钮上移；通关页面板加宽到 `W=448` 并缩短无尽说明；失败结算长句改写；舰队描述显式分行并消除专有名词/孤字断行。
+- 棋盘可读性升级：棋子使用脚底椭圆投影与更小的 38px 普通/48px Boss 贴图（跃迁/潮行者单独校准脚底基线），高亮与悬停框移入逐格地面层、保留高台遮挡；敌方意图线全部加暗色衬底，悬停持有意图的敌人时其余意图线压暗；涨潮预警改为蓝青框+水波标记并改用普通地面底图，敌方攻击保持红橙框与箭头；失效意图的灰菱形和 `×` 固定在原格顶面；已行动棋子在脚边加灰勾，存在行动重置 token 时改为金色 `+` 标记。
+- 战斗文案与提示：四枚棋子描述统一说明行动消耗、每子限动与离开起点坍塌；按钮补 `(1)` 消耗，推远/拉近/直击/不推挤/移动/筑高/水流在悬停时由顶部说明条解释；左栏标题统一为“潮汐术卷轴”，右栏空闲提示按行动状态动态切换（空闲/可再动/无棋可动/用尽/可用卷轴），教程右栏补 `1-4 选子` 并去掉与左栏重复的提示、每日右栏只保留目标规则。
 
 ### Removed
 
@@ -66,6 +69,10 @@
 - 主菜单“继续航程”显示当前海域与 `Hull x/y`（无尽轮次自动压缩显示），已通关每日残局条目增加矢量勾标并截断过长副标题；潮汐贝计数统一显示已入账余额。
 - 刻印镶嵌页支持方向键 + Enter/Space 选择并镶嵌；图鉴解锁页支持方向键 + Enter 解锁舰队/进阶；舰队页支持数字键 1–4 选择/解锁；结算、奖励、服务与教程覆盖层补齐 ↑/↓ 导航。
 - 通关页新增“再开一局”按钮；图鉴 toast 改为在显示时替换底部提示，避免与底栏文字重叠；海图三节点层纵坐标下移，避免“当前”标签压到节点信息条。
+- 修复 `processExplosion` 在杀死浮雷后才读取真实坐标、导致记录位置兜底分支永远为假的死代码：现在先取存活棋子坐标再移除，并用包内回归测试锁定。
+- 修复 `IntentLeapPush` 棋盘预览使用 `Path[last]` 与内核 `Path[0]` 契约不一致；抽出 `intentLeapLanding` 并测试。
+- 修复 `MoveNoCollapse` 先查占用后判越界、`PickCell` 第二段本体判定过大导致前排抢占后排点击的问题；收紧为 `|dx|≤22, -26<dy≤14` 并补几何单测。
+- 修复教程旧第 2 关“筑高/走位”与潮汐关文案沿用“红框”、教程右栏与左栏重复同一句话、每日残局右栏与快捷键提示重复、`gaze` 意图文案冗余分支等问题；界面术语统一为“潮汐术卷轴/卷轴”。
 
 ### Docs
 
@@ -77,10 +84,12 @@
 - 初始化本地 Git 仓库（`main` 分支）：添加 `.gitignore`（忽略 `dist/`、临时文件与本地 replays），首次基线提交纳入源码、`assets/`（含字体）、`docs/` 与 Windows 资源 `.syso`；同步更新 `AGENTS.md`、`README.md`、`docs/HANDOFF.md` 中的仓库状态说明。
 - 添加根目录 `LICENSE`（MIT）并在 `README.md` 的素材与许可章节注明：项目代码 MIT，内嵌字体为 SIL OFL 1.1。
 - 补充素材来源与第三方许可证：`README.md` 与 `assets/ASSETS_INDEX.md` 注明游戏图像/音频素材（除 Fusion Pixel 字体外）均由 Google Gemini 生成；新增 `THIRD_PARTY_NOTICES.md`，收录全部 Go 模块、Go 运行时、构建期 `rsrc` 工具及 Ebitengine 捆绑库的许可证/声明原文，并在 README 文档索引与素材许可章节链接。
+- 棋盘可读性与教程优化后更新 `README.md`、`AGENTS.md`、`docs/HANDOFF.md` 与 `docs/screenshots/`：教程改为 5 关，QA 截图扩为 28 张，记录 98 个 Test 函数与验证结果。
 
 ### Verification
 
-- `go test -count=1 ./...`（85 个 Test 函数）、`go test -race -count=1 ./...` 全绿；`go vet ./...` 无告警；`TestFontGlyphCoverage` 通过；`TestEmbeddedAssetsDecode` 确认 40 PNG 且旧 keyart 已移除；`TestSnapTextOrigin`、`TestRightPanelCopyFits`、`TestBattlePanelCopyFits`、`TestRewardCardCopyFits`、`TestFleetDescriptionsFitCards`、`TestServiceCopyFitsCards` 覆盖文字取整、左右栏文案与卡片描述宽度。
+- 2027-01-01 棋盘可读性/操作提示/5 关教程优化：`go test -count=1 ./...`（98 个 Test 函数）与 `go test -race -count=1 ./...` 全绿；`go vet ./...` 无告警；`TestRightPanelCopyFits`、`TestBattlePanelCopyFits`、`TestPieceDescriptionsFitTooltip`、`TestModeButtonTooltipFits`、`TestTutorialHeadersFitTopStrip` 覆盖新增文案宽度；`bash scripts/qa_tour.sh` 产出 28 张截图（新增 `28_tutorial_scroll.png`），目视确认脚底投影、意图双层描边、地面高亮、蓝框潮汐与红框敌袭区分、动态右栏提示与教程第 5 关卷轴槽；`bash scripts/build.sh` 重新生成 `dist/tidefall.exe`（28,727,808 字节）与 `dist/tidefall-linux-amd64`（27,971,847 字节）。
+- 2027-01-01 优化前基线：`go test -count=1 ./...`（85 个 Test 函数）与 `go test -race -count=1 ./...` 全绿；`go vet ./...` 无告警；`TestFontGlyphCoverage` 通过；`TestEmbeddedAssetsDecode` 确认 40 PNG 且旧 keyart 已移除；`TestSnapTextOrigin`、`TestRightPanelCopyFits`、`TestBattlePanelCopyFits`、`TestRewardCardCopyFits`、`TestFleetDescriptionsFitCards`、`TestServiceCopyFitsCards` 覆盖文字取整、左右栏文案与卡片描述宽度。
 - `bash scripts/build.sh` 生成双平台单文件产物：`dist/tidefall.exe` 28,704,256 字节、`dist/tidefall-linux-amd64` 27,951,367 字节。
 - `bash scripts/qa_tour.sh /tmp/opencode/qa-overflow` 与零 CGo 最终二进制巡检（`TIDEFALL_QA_TOUR=/tmp/opencode/qa-overflow-final2 ./dist/tidefall-linux-amd64 ...`）均 `exit=0`，各产出 27 张 PNG；目视确认战斗左栏 `点卷轴施放，不占行动` 不再越过 148px 面板、左右栏短句、教程左栏、避风港/神龛卡片、暂停/每日结算/奖励页间距、通关页按钮与失败结算长句、设置页左上角/底栏均清晰无发虚/无重叠，最终截图已同步 `docs/screenshots/` 与 README 引用截图。
 - 早期验收：`go test ./...`（76 个 Test 函数）与 `go test -race ./...` 全绿；`go vet ./...` 无告警。

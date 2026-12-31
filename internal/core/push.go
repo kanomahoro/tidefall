@@ -400,14 +400,10 @@ func (e *Engine) processExplosion() {
 	e.exploded[ex.id] = true
 	// Remove the mine if it is still on the board. Drowned mines already have
 	// Alive=false; either way the blast still happens.
-	if p := e.State.PieceByID(ex.id); p != nil && p.Alive {
-		p.Alive = false
-	}
-	// Locate the actual current position if the mine still exists, otherwise
-	// trust the recorded detonation cell.
 	pos := ex.pos
 	if p := e.State.PieceByID(ex.id); p != nil && p.Alive {
 		pos = p.Pos
+		p.Alive = false
 	}
 	e.emit(Event{Type: EvtMineExploded, Cause: CauseMine, PieceID: ex.id, Pos: pos})
 	// The settlement-wide e.dropped check lives in markDrop/flush, so a later
@@ -444,7 +440,7 @@ func (e *Engine) EmitEvent(ev Event) { e.emit(ev) }
 // and emits a move event.
 func (e *Engine) MoveNoCollapse(id int, to Pos, cause Cause) bool {
 	p := e.State.PieceByID(id)
-	if p == nil || !p.Alive || e.State.PieceAt(to) != nil || !to.Valid() || e.State.Board[to.R][to.C] == Water {
+	if p == nil || !p.Alive || !to.Valid() || e.State.PieceAt(to) != nil || e.State.Board[to.R][to.C] == Water {
 		return false
 	}
 	from := p.Pos

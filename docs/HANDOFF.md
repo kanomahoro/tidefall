@@ -4,7 +4,7 @@
 
 ## 1. 当前状态一句话
 
-原设计基线的 M1–M4 已全部落地为可运行、可构建的完整版本《潮汐弈》Tidefall：规则内核、内容系统、三幕 Run、三 Boss、每日残局、三关教程、UI/动画/音频、存读档、QA 巡检验收工具与双平台单文件产物均已存在；当前没有已知失败的测试。
+原设计基线的 M1–M4 已全部落地为可运行、可构建的完整版本《潮汐弈》Tidefall：规则内核、内容系统、三幕 Run、三 Boss、每日残局、五关教程、UI/动画/音频、存读档、QA 巡检验收工具与双平台单文件产物均已存在；当前没有已知失败的测试。
 
 - 工作区：`/home/kanomahoro/projects/tidefall`（本地 Git 仓库，默认分支 `main`；基线提交见 `git log`）。
 - 版本号：`internal/game/scene_main_menu.go` 的 `const Version = "v1.0.0"`。
@@ -39,6 +39,14 @@
 - **存档/设置**：0% 音量可持久化（`LoadSave` 以默认值为底合并，`Normalize` 只钳制范围）。
 - **素材复核**：40 PNG / 16 SFX / 2 BGM 全部解码通过；WAV 均为 44.1kHz 16-bit mono、OGG 为 44.1kHz stereo；`tidefall.exe` 含 `.rsrc`、`tidefall-linux-amd64` 仅依赖 libc/libdl/libpthread；`keyart/` 三张 PNG 为运行时全幅背景（主界面、棋盘区、海图/卡片/结算页），缺失时由 `drawBackdrop` 回退纯色。
 - 最新 QA 截图目视复核：主界面、舰队、海图、战斗/选子/筑高预览、结算、奖励、刻印、避风港、每日/结算、图鉴/解锁、设置、教程、三 Boss、暂停与敌方回合均无文字溢出或按钮遮挡。
+
+### 棋盘可读性与 5 关教程优化（2027-01-01）
+
+- 完成棋盘可读性、操作提示与教程优化清单并修正实施细节：棋子 38/48px + 脚底投影与脚底基线统一参数；意图线双层衬底、悬停聚焦压暗、失效 `×` 固定原格；地面高亮/悬停移入逐格层且保留高台遮挡；涨潮改蓝青框/水波并改用普通地面底图；HUD/技能角标与徽章锚点随尺寸收紧；`PickCell` 收紧到 `|dx|≤22, -26<dy≤14`。
+- 已行动棋子始终带脚边灰勾，有 `ResetTokens` 时改金色 `+`；四枚棋子描述统一行动经济与离开坍塌口径，按钮标 `(1)` 消耗；新增推远/拉近/直击/不推挤/移动/筑高/水流的顶部说明条悬停提示；左栏统一“潮汐术卷轴/卷轴”；右栏空闲提示按合法动作动态切换；教程补 `1-4 选子`、去掉重复句；每日右栏只留目标规则。
+- 核心修 `processExplosion` 浮雷坐标死代码、`MoveNoCollapse` 边界顺序与 `IntentLeapPush` 预览取 `Path[0]`。
+- 教程扩为 5 关（碰撞降级与高地、意图打断与拉偏、跃迁与浮雷连锁、潮汐/重甲/卷轴），并用 `len(tutorialDefs)` 驱动关卡数；简单左栏在带卷轴关卡真实渲染卷轴槽（此前只开点击判定不显示）。
+- 验证：`go test -count=1 ./...`（98 个 Test 函数）与 `go test -race -count=1 ./...` 全绿；`go vet ./...` 无告警；`bash scripts/qa_tour.sh` 产出 28 张 PNG（新增 `28_tutorial_scroll.png`），目视复核 04/05/06/07/13/18/19/20/22/24/28 截图与新增宽度测试通过；`bash scripts/build.sh` 成功重建双平台产物并整批覆盖 `docs/screenshots/`。
 
 ### v1.0 修复与视觉升级复验（2026-12-27）
 
@@ -88,7 +96,7 @@ v1.0 修复与视觉升级（F1–F6、V1–V3、E1）逐项修复并验收；�
 | 音频初始化/播放/音量 | `internal/game/audio.go` |
 | 存读档/续档启动结算 | `internal/run/storage.go`、`internal/game/game.go`（`finishBattleFlow`、Update 初始化段） |
 | 自动巡检与截图脚本 | `internal/game/qa_tour.go`、`scripts/qa_tour.sh` |
-| 截图 | `docs/screenshots/01…27_*.png`（27 张） |
+| 截图 | `docs/screenshots/01…28_*.png`（28 张） |
 | 规则/默认设计/数值 | `docs/RULES.md`、`docs/BALANCE.md` |
 | 构建 | `scripts/build.sh`、`cmd/tidefall/rsrc_windows_amd64.syso`、`cmd/tidefall/tidefall.exe.manifest` |
 | 素材/字体 | `assets/`、`assets/fonts/README.md`、`assets/embed.go` |
@@ -114,7 +122,7 @@ v1.0 修复与视觉升级（F1–F6、V1–V3、E1）逐项修复并验收；�
 11. **路径颜色与背景回退**：所有 `vector.FillPath/StrokePath` 必须经 `vg.FillPath` / `vg.StrokePath`（内部 `ColorScale.ScaleWithColor`），否则默认纯白；全屏底图统一用 `drawBackdrop`（缺图自动回退纯色），卡片统一 `cardPanelFill()`；Boss HUD 用 `bossHUDLayout` 统一摆位，徽章在 HP 右侧，漩涡固定 `78px` 并在第 3/4 行之间绘制。
 12. **优雅退出**：主菜单退出设置 `Game.quitRequested`，由 `Game.Update` 返回 `ebiten.Termination`；不要恢复 `os.Exit(0)`（`qa_tour.go` 的独立自动退出除外）。
 13. **文字整数像素与底栏提示**：所有 UI 文本必须走 `Assets.DrawText` / `DrawTextShadowed`（内部 `snapTextOrigin` 取整），避免 12px 像素字体在半像素发虚；底栏提示使用不透明 `ColMuted` + 1px 暗影，禁止用低透明度文字直接压海图背景；Toast 底板使用 `toastPanelRect` 整数矩形。
-14. **窄栏与卡片文案**：战斗右栏 82px、左栏 128px 等窄栏禁止依赖自由折行，固定提示走 `rightPanelTips` / `modeLinesFor` / 人工短句并用 `TestRightPanelCopyFits`、`TestBattlePanelCopyFits` 约束宽度；舰队/奖励/服务卡片描述改动后跑 `TestFleetDescriptionsFitCards`、`TestRewardCardCopyFits`、`TestServiceCopyFitsCards` 并核对 QA；服务卡高度 200 为神龛长描述留足空间。
+14. **窄栏与卡片文案**：战斗右栏 82px、左栏 128px 等窄栏禁止依赖自由折行，固定提示走 `idleTipLines` / `modeLinesFor` / 人工短句并用 `TestRightPanelCopyFits`、`TestBattlePanelCopyFits` 约束宽度；舰队/奖励/服务卡片描述改动后跑 `TestFleetDescriptionsFitCards`、`TestRewardCardCopyFits`、`TestServiceCopyFitsCards` 并核对 QA；服务卡高度 200 为神龛长描述留足空间。
 
 ## 5. 测试资产清单
 
@@ -125,12 +133,12 @@ v1.0 修复与视觉升级（F1–F6、V1–V3、E1）逐项修复并验收；�
 - `internal/run/run_test.go` / `storage_test.go` / `fuzz_test.go`：地图、全遭遇/舰队/Ascension 组建（含 A10 母体护甲）、12 战主流程、无尽入口、失败银行、奖励池枯竭兜底、解锁与定价、原子存读档与损坏/未来版本备份、0% 音量持久化、卷轴消耗跨战/撤销同步、结束战斗恢复、随机 Bot 全状态机。
 - `internal/run/boss_test.go`：三个 Boss 的具体通关脚本与奖励结算。
 - `internal/puzzle/puzzle_test.go`：日期帮助函数、确定性、BFS 两步约束、30 连续日期、模板兜底。
-- `internal/game/tutorial_test.go`：教程三关规则层通过/失败条件（含第 2 关无操作被推不算过关）。
+- `internal/game/tutorial_test.go`：教程五关规则层通过/失败条件（碰撞降级、意图打断与汐师拉偏、跃迁跨水、浮雷连锁、卷轴不占行动、重甲不防潮汐），以及教程标题/顶部说明条宽度与关卡卷轴开关测试。
 - `internal/game/font_test.go`：特殊符号字体覆盖。
 - `internal/game/assets_test.go`：40 PNG（含 3 张背景尺寸与旧 keyart 移除断言）/ 音频解码、±半音 PCM 变调重采样。
 - `internal/game/ui_test.go`：UTF-8 截断、主菜单续档/日报信息、退出菜单置位 `quitRequested`、文字整数像素取整 `snapTextOrigin`、右栏/战斗左右栏文案宽度 `TestRightPanelCopyFits` / `TestBattlePanelCopyFits`、奖励/舰队/刻印服务描述宽度 `TestRewardCardCopyFits` / `TestFleetDescriptionsFitCards` / `TestServiceCopyFitsCards`。
 - `cmd/tidefall/main_test.go`：WSL 环境/`/proc/version` 检测与窗口标题回退。
-- QA 巡检（非 Go test，真实 Ebitengine）：`scripts/qa_tour.sh` 的 27 个截图步骤覆盖主界面、舰队、海图、战斗、选子、筑高预览、筑高执行、结算、奖励、刻印镶嵌、镶嵌后地图、避风港、每日残局/结算、图鉴/解锁、设置、教程、三 Boss、教程第一关真实点击通关、暂停菜单、真实玩家移动 + 结束回合 + 敌方回合，以及通关页、潮汐神龛、失败结算。
+- QA 巡检（非 Go test，真实 Ebitengine）：`scripts/qa_tour.sh` 的 28 个截图步骤覆盖主界面、舰队、海图、战斗、选子、筑高预览、筑高执行、结算、奖励、刻印镶嵌、镶嵌后地图、避风港、每日残局/结算、图鉴/解锁、设置、教程、三 Boss、教程第一关真实点击通关、暂停菜单、真实玩家移动 + 结束回合 + 敌方回合、通关页、潮汐神龛、失败结算，以及教程第 5 关的蓝框涨潮与卷轴槽。
 
 ## 6. 新会话建议工作流
 

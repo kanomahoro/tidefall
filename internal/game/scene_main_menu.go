@@ -81,7 +81,7 @@ func (s *mainMenuScene) rebuild() {
 	items = append(items, menuItem{label: "每日残局", sub: dsub, done: cleared, action: func() {
 		g.SetScene(newDailyScene(g, date))
 	}})
-	items = append(items, menuItem{label: "玩法速览", sub: "3 关互动教程 · 1 分钟上手", action: func() {
+	items = append(items, menuItem{label: "玩法速览", sub: "5 关互动教程 · 1 分钟上手", action: func() {
 		done := func() { g.toMainMenu() }
 		g.SetScene(newTutorialScene(g, done))
 	}})

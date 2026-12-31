@@ -375,7 +375,7 @@ func buildQASteps() []qaStep {
 		r.Act, r.Phase = 2, run.PhaseShrine
 		r.Services = []run.ServiceOption{
 			{
-				Kind: run.ServiceScroll, Enabled: true, Title: "潮汐术 · 换位漩涡",
+				Kind: run.ServiceScroll, Enabled: true, Title: "潮汐术卷轴 · 换位漩涡",
 				Desc: "互换场上任意 2 枚存活棋子（敌我均可，不触发浮雷）。（当前携带 0/2，不占行动次数）",
 				Icon: "scrolls/scroll_swap.png",
 			},
@@ -394,6 +394,12 @@ func buildQASteps() []qaStep {
 			EncounterName: "回声浅湾", Act: 2, Hull: 0, HullMax: 5, ShellsBanked: 12,
 		}
 		g.SetScene(newResultScene(g, res))
+	})
+	// 28. Tutorial level 5: blue tide warning + visible scroll slot.
+	add("28_tutorial_scroll", 6, func(t *qaTour, g *Game) {
+		sc := newTutorialScene(g, func() {})
+		sc.loadLevel(5)
+		g.SetScene(sc)
 	})
 	return steps
 }

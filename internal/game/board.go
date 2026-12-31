@@ -67,7 +67,7 @@ func PickCell(mx, my float64, board *[core.BoardSize][core.BoardSize]core.Terrai
 			ax, ay := cellAnchor(r, c)
 			cy := ay - cellLift(board[r][c])
 			dx, dy := mx-ax, my-cy
-			if math.Abs(dx) <= 25 && dy > -32 && dy <= 26 {
+			if math.Abs(dx) <= 22 && dy > -26 && dy <= 14 {
 				return core.Pos{R: r, C: c}, true
 			}
 		}
@@ -113,7 +113,35 @@ type BoardUI struct {
 	Preview     *PreviewOverlay
 	IntentActor int
 	ActedIDs    map[int]bool
+	ResetTokens int
 	TargetID    int // starred objective (daily puzzle)
+}
+
+// Piece sprite metrics. Shrinking the sprites also lowers their center so the
+// opaque feet (not the square image bounds) stay anchored to the tile top.
+const (
+	pieceSizeNormal = 38
+	pieceSizeBoss   = 48
+)
+
+func pieceRenderSize(kind core.PieceKind) int {
+	if kind == core.PiecePincer || kind == core.PieceEye {
+		return pieceSizeBoss
+	}
+	return pieceSizeNormal
+}
+
+// pieceCenterOffsetY is added to the cell top center to place the sprite
+// square's center. Winged units have extra transparent padding at the bottom.
+func pieceCenterOffsetY(kind core.PieceKind) float64 {
+	switch kind {
+	case core.PieceSkip, core.PieceStrider:
+		return -1
+	case core.PiecePincer, core.PieceEye:
+		return -9
+	default:
+		return -5
+	}
 }
 
 // Vortex art geometry (shared by HUD layout and painter-order rendering).
@@ -152,8 +180,8 @@ func bossVisualAnchor(u BoardUI, p *core.Piece) (centerX, artTop float64) {
 		return GridCenterX, vortexArtCenterY - vortexArtSize/2
 	}
 	x, yBase := posAnchor(PosF{R: float64(p.Pos.R), C: float64(p.Pos.C)})
-	cy := yBase - cellLift(u.Board[p.Pos.R][p.Pos.C]) - 9
-	return x, cy - 27
+	cy := yBase - cellLift(u.Board[p.Pos.R][p.Pos.C]) + pieceCenterOffsetY(p.Kind)
+	return x, cy - float64(pieceRenderSize(p.Kind))/2
 }
 
 func drawVortexLayer(dst *ebiten.Image, a *Assets, u BoardUI) {
@@ -172,23 +200,52 @@ func drawVortexLayer(dst *ebiten.Image, a *Assets, u BoardUI) {
 	}
 }
 
-func tileAsset(t core.Terrain, warning bool) string {
+func tileAsset(t core.Terrain) string {
 	switch t {
 	case core.Water:
 		return "tiles/water.png"
 	case core.High:
 		return "tiles/high.png"
 	default:
-		if warning {
-			return "tiles/land_warning.png"
-		}
 		return "tiles/land.png"
 	}
 }
 
+func highlightStyle(kind HighlightKind) (fill, stroke color.NRGBA) {
+	switch kind {
+	case HlMove:
+		return alpha(ColCream, 0.09), alpha(ColCream, 0.72)
+	case HlRaise:
+		return alpha(ColGreen, 0.14), alpha(ColGreen, 0.9)
+	case HlTarget:
+		return alpha(ColGold, 0.15), alpha(ColGold, 0.95)
+	case HlExtra:
+		return alpha(ColGreen, 0.26), ColCream
+	case HlScroll:
+		return alpha(ColAqua, 0.14), alpha(ColAqua, 0.9)
+	default:
+		return alpha(ColWarn, 0.12), alpha(ColWarn, 0.85)
+	}
+}
+
+// drawTideWarningOverlay is the water-damage warning channel: cyan frame plus
+// a small vector wave mark. Enemy attacks stay in the red/orange arrow channel.
+func drawTideWarningOverlay(dst *ebiten.Image, ax, ay, lift float64, r, c int, t float64) {
+	p := 0.65 + 0.35*math.Sin(t*5+float64(r+c))
+	drawDiamond(dst, ax, ay-lift, 29, 15, alpha(ColAqua, float32(0.10+0.09*p)), alpha(ColAqua, float32(0.62+0.33*p)), 2)
+	clr := alpha(ColAqua, float32(0.72+0.24*p))
+	y := ay - lift + 8
+	var wave vector.Path
+	wave.MoveTo(float32(ax-9), float32(y))
+	wave.QuadTo(float32(ax-4.5), float32(y-3.5), float32(ax), float32(y))
+	wave.QuadTo(float32(ax+4.5), float32(y+3.5), float32(ax+9), float32(y))
+	vg.StrokePath(dst, &wave, 1.8, clr, true)
+}
+
 func (BoardRenderer) Draw(dst *ebiten.Image, a *Assets, u BoardUI) {
-	// 1. Tiles and pieces in painter order row 0 → 5.
-	// Collect active sprite visuals by rounded visual cell.
+	// 1. Tiles, ground overlays, shadows and sprites in painter order row 0 → 5.
+	// Ground highlights stay in the same per-cell pass (before that cell's
+	// sprites) so front High tiles still occlude pieces behind them.
 	type vis struct {
 		p       core.Piece
 		r, c    float64
@@ -248,8 +305,7 @@ func (BoardRenderer) Draw(dst *ebiten.Image, a *Assets, u BoardUI) {
 				dropP = u.Fx.Drop[pos]
 			}
 			dropOff := dropP * 10
-			name := tileAsset(t, u.Warnings[pos] && t != core.Water)
-			if img := a.SizedSquare(name, TileSize); img != nil {
+			if img := a.SizedSquare(tileAsset(t), TileSize); img != nil {
 				op := &ebiten.DrawImageOptions{}
 				op.GeoM.Translate(ax-TileSize/2, ay-31-lift+dropOff)
 				if dropP > 0 {
@@ -257,57 +313,95 @@ func (BoardRenderer) Draw(dst *ebiten.Image, a *Assets, u BoardUI) {
 				}
 				dst.DrawImage(img, op)
 			}
-			// Water shimmer / warning pulse overlay.
+			// Water shimmer / cyan tide warning pulse overlay.
 			if t == core.Water && !u.Idle {
 				pulse := 0.10 + 0.06*math.Sin(u.Time*1.6+float64(r+c)*0.8)
 				drawDiamond(dst, ax, ay-1, 25, 12, alpha(ColAqua, float32(pulse)), nil, 0)
 			}
-			if u.Warnings[pos] {
-				p := 0.65 + 0.35*math.Sin(u.Time*5+float64(r+c))
-				drawDiamond(dst, ax, ay-lift, 29, 15, alpha(ColWarn, float32(0.10+0.10*p)), alpha(ColWarn, float32(0.55+0.4*p)), 2)
+			if u.Warnings[pos] && t != core.Water {
+				drawTideWarningOverlay(dst, ax, ay, lift, r, c, u.Time)
 			}
+			if !u.Idle {
+				// Ground-layer highlights: under the pieces, inside this cell.
+				if kind, ok := u.Highlights[pos]; ok {
+					fill, stroke := highlightStyle(kind)
+					drawDiamond(dst, ax, ay-lift, 27, 14, fill, stroke, 1.8)
+					if kind == HlTarget {
+						pulse := 0.7 + 0.3*math.Sin(u.Time*7)
+						drawDiamond(dst, ax, ay-lift, 24+pulse*2, 12+pulse, nil, stroke, 2)
+					}
+				}
+				if u.HasFirst && u.RaiseFirst == pos {
+					drawDiamond(dst, ax, ay-lift, 27, 14, alpha(ColGold, 0.24), ColGold, 2.4)
+				}
+				if u.HasHover && u.HoverCell == pos {
+					drawDiamond(dst, ax, ay-lift, 27, 14, nil, alpha(ColCream, 0.85), 1.5)
+				}
+			}
+
+			// Ground layer for pieces: contact shadows and feet accents.
+			for _, v := range byCell[pos] {
+				if v.p.Kind == core.PieceVortex {
+					continue
+				}
+				x, yBase := posAnchor(PosF{R: v.r, C: v.c})
+				vr := clampInt(int(math.Round(v.r)), 0, 5)
+				vc := clampInt(int(math.Round(v.c)), 0, 5)
+				vLift := cellLift(u.Board[vr][vc])
+				spriteAlpha := v.alpha
+				if dropP > 0 && !v.ghost {
+					spriteAlpha *= 1 - 0.45*dropP
+				}
+				if !v.ghost {
+					rx, ry := 13*v.scale, 6.5*v.scale
+					if v.p.Kind == core.PiecePincer || v.p.Kind == core.PieceEye {
+						rx, ry = 17*v.scale, 8.5*v.scale
+					}
+					drawEllipseFill(dst, x, yBase-vLift+4, rx, ry, alpha(ColDeepDark, float32(0.42*spriteAlpha)))
+				}
+				if v.ghost {
+					continue
+				}
+				if v.p.ID == u.SelectedID {
+					pulse := 0.7 + 0.3*math.Sin(u.Time*6)
+					drawDiamond(dst, x, yBase-vLift+2, 25, 12, alpha(ColGold, float32(0.16*pulse)), alpha(ColGold, float32(0.9*pulse)), 2)
+				}
+				if v.p.Team == core.TeamPlayer && v.p.Armor > 0 {
+					vg.StrokeCircle(dst, float32(x), float32(yBase-vLift+3), 14, 2.2, alpha(ColGold, 0.9*float32(v.alpha)), true)
+				}
+				if v.p.ID == u.TargetID && u.TargetID != 0 {
+					pulse := 0.7 + 0.3*math.Sin(u.Time*6)
+					drawDiamond(dst, x, yBase-vLift, 29, 15, alpha(ColGold, float32(0.10+0.10*pulse)), alpha(ColGold, float32(0.75+0.25*pulse)), 2.2)
+				}
+			}
+
 			// Sprites sitting on this visual cell.
 			for _, v := range byCell[pos] {
 				x, yBase := posAnchor(PosF{R: v.r, C: v.c})
 				vr := clampInt(int(math.Round(v.r)), 0, 5)
 				vc := clampInt(int(math.Round(v.c)), 0, 5)
 				vLift := cellLift(u.Board[vr][vc])
-				isVortex := v.p.Kind == core.PieceVortex
-				if isVortex {
+				if v.p.Kind == core.PieceVortex {
 					continue
 				}
-				size := 46
-				if v.p.Kind == core.PiecePincer || v.p.Kind == core.PieceEye {
-					size = 54
-				}
+				size := pieceRenderSize(v.p.Kind)
 				cx := x
-				cy := yBase - vLift - 9 + v.offsetY + dropOff
+				cy := yBase - vLift + pieceCenterOffsetY(v.p.Kind) + v.offsetY + dropOff
 				spriteAlpha := v.alpha
 				if dropP > 0 && !v.ghost {
 					spriteAlpha *= 1 - 0.45*dropP
-				}
-				// Hover/selected feet accent.
-				if !v.ghost && v.p.ID == u.SelectedID {
-					pulse := 0.7 + 0.3*math.Sin(u.Time*6)
-					drawDiamond(dst, x, yBase-vLift+2, 25, 12, alpha(ColGold, float32(0.16*pulse)), alpha(ColGold, float32(0.9*pulse)), 2)
-				}
-				if v.p.Team == core.TeamPlayer && v.p.Armor > 0 && !v.ghost {
-					vg.StrokeCircle(dst, float32(x), float32(yBase-vLift+3), 15, 2.2, alpha(ColGold, 0.9*float32(v.alpha)), true)
-				}
-				if !v.ghost && v.p.ID == u.TargetID && u.TargetID != 0 {
-					pulse := 0.7 + 0.3*math.Sin(u.Time*6)
-					drawDiamond(dst, x, yBase-vLift, 29, 15, alpha(ColGold, float32(0.10+0.10*pulse)), alpha(ColGold, float32(0.75+0.25*pulse)), 2.2)
 				}
 				asset := PieceAsset(string(v.p.Kind))
 				a.DrawAssetAlpha(dst, asset, cx, cy, size, v.scale, v.rot, spriteAlpha)
 				if v.ghost {
 					continue
 				}
+				drawActedMarker(dst, cx+13, cy+float64(size)*0.34, u.ActedIDs[v.p.ID], u.ResetTokens > 0)
 				// Shield badge.
 				if v.p.Armor > 0 {
-					a.DrawAssetAlpha(dst, "ui/armor_shield.png", cx+16, cy-17, 19, 1, 0, spriteAlpha)
+					a.DrawAssetAlpha(dst, "ui/armor_shield.png", cx+13, cy-14, 17, 1, 0, spriteAlpha)
 					if v.p.Armor > 1 {
-						a.DrawTextShadowed(dst, fmt.Sprintf("%d", v.p.Armor), cx+20, cy-16, 12, ColCream, 1)
+						a.DrawTextShadowed(dst, fmt.Sprintf("%d", v.p.Armor), cx+16, cy-13, 12, ColCream, 1)
 					}
 				}
 				// Elite affix badge.
@@ -318,10 +412,10 @@ func (BoardRenderer) Draw(dst *ebiten.Image, a *Assets, u BoardUI) {
 					} else if v.p.Affix == enemy.AffixShield {
 						lbl = "盾"
 					}
-					a.DrawTextShadowed(dst, lbl, cx-17, cy+12, 12, ColGold, 1)
+					a.DrawTextShadowed(dst, lbl, cx-14, cy+9, 12, ColGold, 1)
 				}
-				if !v.ghost && v.p.ID == u.TargetID && u.TargetID != 0 {
-					a.DrawTextShadowed(dst, "★", cx, cy-float64(size)/2-12, 12, ColGold, 1)
+				if v.p.ID == u.TargetID && u.TargetID != 0 {
+					a.DrawTextShadowed(dst, "★", cx, cy-float64(size)/2-10, 12, ColGold, 1)
 				}
 				// Boss HP readout.
 				if v.p.Kind.IsBoss() {
@@ -336,61 +430,42 @@ func (BoardRenderer) Draw(dst *ebiten.Image, a *Assets, u BoardUI) {
 		return
 	}
 
-	// 2. Highlights.
+	// 2. Top-layer glyphs (▲ for raise targets).
 	for pos, kind := range u.Highlights {
-		if !pos.Valid() {
+		if !pos.Valid() || kind != HlRaise {
 			continue
 		}
 		ax, ay := cellTopCenter(pos.R, pos.C, u.Board[pos.R][pos.C])
-		var fill, stroke color.NRGBA
-		switch kind {
-		case HlMove:
-			fill = alpha(ColCream, 0.09)
-			stroke = alpha(ColCream, 0.72)
-		case HlRaise:
-			fill = alpha(ColGreen, 0.14)
-			stroke = alpha(ColGreen, 0.9)
-		case HlTarget:
-			fill = alpha(ColGold, 0.15)
-			stroke = alpha(ColGold, 0.95)
-		case HlExtra:
-			fill = alpha(ColGreen, 0.26)
-			stroke = ColCream
-		case HlScroll:
-			fill = alpha(ColAqua, 0.14)
-			stroke = alpha(ColAqua, 0.9)
-		default:
-			fill = alpha(ColWarn, 0.12)
-			stroke = alpha(ColWarn, 0.85)
-		}
-		drawDiamond(dst, ax, ay, 27, 14, fill, stroke, 1.8)
-		if kind == HlRaise {
-			a.DrawTextShadowed(dst, "▲", ax, ay-14, 12, ColGreen, 1)
-		}
-		if kind == HlTarget {
-			pulse := 0.7 + 0.3*math.Sin(u.Time*7)
-			drawDiamond(dst, ax, ay, 24+pulse*2, 12+pulse, nil, stroke, 2)
-		}
+		a.DrawTextShadowed(dst, "▲", ax, ay-14, 12, ColGreen, 1)
 	}
 	if u.HasFirst && u.RaiseFirst.Valid() {
 		ax, ay := cellTopCenter(u.RaiseFirst.R, u.RaiseFirst.C, u.Board[u.RaiseFirst.R][u.RaiseFirst.C])
-		drawDiamond(dst, ax, ay, 27, 14, alpha(ColGold, 0.24), ColGold, 2.4)
 		a.DrawTextShadowed(dst, "▲", ax, ay-14, 12, ColCream, 1)
 	}
 
-	// 3. Hover cell outline.
-	if u.HasHover && u.HoverCell.Valid() {
-		ax, ay := cellTopCenter(u.HoverCell.R, u.HoverCell.C, u.Board[u.HoverCell.R][u.HoverCell.C])
-		drawDiamond(dst, ax, ay, 27, 14, nil, alpha(ColCream, 0.85), 1.5)
-	}
-
-	// 4. Locked enemy intents.
+	// 3. Locked enemy intents.
 	drawIntents(dst, a, u)
 
-	// 5. Hover candidate preview arrows and event iconography.
+	// 4. Hover candidate preview arrows and event iconography.
 	if u.Preview != nil {
 		drawPreview(dst, a, u, *u.Preview)
 	}
+}
+
+func drawActedMarker(dst *ebiten.Image, x, y float64, acted, canReset bool) {
+	if !acted {
+		return
+	}
+	vg.FillCircle(dst, float32(x), float32(y), 6.8, alpha(ColDeepDark, 0.92), true)
+	if canReset {
+		vg.StrokeCircle(dst, float32(x), float32(y), 6.4, 1.4, ColGold, true)
+		vg.StrokeLine(dst, float32(x-3), float32(y), float32(x+3), float32(y), 1.6, ColGold, true)
+		vg.StrokeLine(dst, float32(x), float32(y-3), float32(x), float32(y+3), 1.6, ColGold, true)
+		return
+	}
+	vg.StrokeCircle(dst, float32(x), float32(y), 6.2, 1.1, alpha(ColMuted, 0.8), true)
+	vg.StrokeLine(dst, float32(x-3), float32(y), float32(x-0.8), float32(y+2.4), 1.5, ColCream, true)
+	vg.StrokeLine(dst, float32(x-0.8), float32(y+2.4), float32(x+3.2), float32(y-2.4), 1.5, ColCream, true)
 }
 
 func clampInt(v, lo, hi int) int {
@@ -405,7 +480,8 @@ func clampInt(v, lo, hi int) int {
 
 // ---- intent telegraphs ------------------------------------------------------
 
-func drawSeqBadge(dst *ebiten.Image, a *Assets, x, y float64, n int, highlight bool, dim bool) {
+func drawSeqBadge(dst *ebiten.Image, a *Assets, x, y float64, n int, highlight bool, dim bool, alphaScale float64) {
+	alphaScale = clampF(alphaScale, 0, 1)
 	fill := ColEnemy
 	if dim {
 		fill = ColDim
@@ -413,14 +489,41 @@ func drawSeqBadge(dst *ebiten.Image, a *Assets, x, y float64, n int, highlight b
 	if highlight && !dim {
 		fill = mustHex("#FF8A5B")
 	}
-	vg.FillCircle(dst, float32(x), float32(y), 8.5, ColDeepDark, true)
-	vg.FillCircle(dst, float32(x), float32(y), 7.5, fill, true)
-	vg.StrokeCircle(dst, float32(x), float32(y), 8, 1.2, ColCream, true)
-	a.DrawText(dst, fmt.Sprintf("%d", n), x, y-6.5, 12, ColCream, 1)
+	vg.FillCircle(dst, float32(x), float32(y), 8.5, alpha(ColDeepDark, float32(alphaScale)), true)
+	vg.FillCircle(dst, float32(x), float32(y), 7.5, alpha(fill, float32(alphaScale)), true)
+	if alphaScale > 0.3 {
+		vg.StrokeCircle(dst, float32(x), float32(y), 8, 1.2, alpha(ColCream, float32(alphaScale)), true)
+	}
+	a.DrawText(dst, fmt.Sprintf("%d", n), x, y-6.5, 12, alpha(ColCream, float32(alphaScale)), 1)
 }
 
 func clampBoardPoint(x, y float64) (float64, float64) {
 	return clampF(x, 158, 538), clampF(y, 66, 314)
+}
+
+// drawIntentArrow draws a dashed intent arrow with a dark under-stroke so the
+// line stays readable on light rock, blue pieces and red target frames.
+func drawIntentArrow(dst *ebiten.Image, x1, y1, x2, y2 float64, clr color.Color, width, dash, gap, head, lineAlpha float64) {
+	x2, y2 = clampBoardPoint(x2, y2)
+	dx, dy := x2-x1, y2-y1
+	l := math.Hypot(dx, dy)
+	if l < 6 {
+		return
+	}
+	sx, sy := x1+dx/l*8, y1+dy/l*8
+	drawDashedLine(dst, sx, sy, x2, y2, dash, gap, width+2.2, alpha(ColDeepDark, float32(0.82*lineAlpha)), true, head+1.8)
+	drawDashedLine(dst, sx, sy, x2, y2, dash, gap, width, clr, true, head)
+}
+
+func drawIntentLeapArc(dst *ebiten.Image, ox, oy, lx, ly float64, clr color.Color, lineAlpha float64) {
+	var path vector.Path
+	path.MoveTo(float32(ox), float32(oy))
+	ctrlX, ctrlY := (ox+lx)/2, math.Min(oy, ly)-48
+	path.QuadTo(float32(ctrlX), float32(ctrlY), float32(lx), float32(ly))
+	vg.StrokePath(dst, &path, 4.4, alpha(ColDeepDark, float32(0.82*lineAlpha)), true)
+	vg.StrokePath(dst, &path, 2.4, clr, true)
+	vg.FillCircle(dst, float32(lx), float32(ly), 4.2, alpha(ColDeepDark, float32(0.9*lineAlpha)), true)
+	vg.FillCircle(dst, float32(lx), float32(ly), 2.8, clr, true)
 }
 
 func drawArrowBetween(dst *ebiten.Image, x1, y1, x2, y2 float64, clr color.Color, width, dash, gap, head float64) {
@@ -455,6 +558,20 @@ func solidArrowBetween(dst *ebiten.Image, x1, y1, x2, y2 float64, clr color.Colo
 	vg.FillPath(dst, &p, clr, true)
 }
 
+// intentLeapLanding returns the locked landing cell of a LeapPush intent. The
+// core contract stores a single-step leap in Path[0].
+func intentLeapLanding(in core.Intent) (core.Pos, bool) {
+	if len(in.Path) == 0 {
+		return core.Pos{}, false
+	}
+	return in.Path[0], true
+}
+
+func drawIntentTether(dst *ebiten.Image, fromX, fromY, toX, toY, lineAlpha float64) {
+	vg.StrokeLine(dst, float32(fromX), float32(fromY), float32(toX), float32(toY), 3.2, alpha(ColDeepDark, float32(0.62*lineAlpha)), true)
+	vg.StrokeLine(dst, float32(fromX), float32(fromY), float32(toX), float32(toY), 1.3, alpha(ColEnemy, float32(0.72*lineAlpha)), true)
+}
+
 func drawIntents(dst *ebiten.Image, a *Assets, u BoardUI) {
 	if len(u.Intents) == 0 {
 		return
@@ -467,84 +584,100 @@ func drawIntents(dst *ebiten.Image, a *Assets, u BoardUI) {
 			actors[p.ID] = p
 		}
 	}
+	// Focus only when the hovered piece actually owns a live intent; hovering
+	// player pieces must not dim every enemy telegraph while planning.
+	focusMode := false
+	for _, in := range u.Intents {
+		actor := actors[in.ActorID]
+		if in.ActorID == u.IntentActor && actor != nil && actor.Pos == in.Origin {
+			focusMode = true
+			break
+		}
+	}
 	badgeCount := map[int]int{}
 	for _, in := range u.Intents {
 		actor := actors[in.ActorID]
 		valid := actor != nil && actor.Pos == in.Origin
 		hot := in.ActorID == u.IntentActor
-		clr := alpha(ColEnemy, 0.92)
+		lineAlpha := 0.95
+		if !valid {
+			lineAlpha = 0.72
+		} else if focusMode && !hot {
+			lineAlpha = 0.25
+		}
+		lineClr := mustHex("#FF8A75")
 		if hot {
-			clr = mustHex("#FF9B85")
+			lineClr = mustHex("#FFD2C2")
 		}
 		if !valid {
-			clr = alpha(ColDim, 0.8)
+			lineClr = ColDim
 		}
-		// Sequence badge near the actor/origin.
-		bx, by := cellTopCenter(in.Origin.R, in.Origin.C, u.Board[in.Origin.R][in.Origin.C])
+		clr := alpha(lineClr, float32(lineAlpha))
+		ox, oy := cellTopCenter(in.Origin.R, in.Origin.C, u.Board[in.Origin.R][in.Origin.C])
+
+		// Sequence badge near the actor/HUD, with a short tether to the actor.
+		sx, sy := ox, oy
 		if actor != nil {
-			bx, by = boardSpriteCenter(u, actor)
+			sx, sy = boardSpriteCenter(u, actor)
 		}
 		off := float64(badgeCount[in.ActorID]) * 18
 		badgeCount[in.ActorID]++
+		bx, by := sx-20-off, sy-24
 		if actor != nil && actor.Kind.IsBoss() {
 			hp := fmt.Sprintf("HP %d/%d", actor.HP, actor.MaxHP)
 			centerX, artTop := bossVisualAnchor(u, actor)
 			_, _, _, bx, by = bossHUDLayout(a, hp, centerX, artTop)
 			bx += off
-			drawSeqBadge(dst, a, bx, by, in.Seq, hot, !valid)
+			drawSeqBadge(dst, a, bx, by, in.Seq, hot, !valid, lineAlpha)
 		} else {
-			drawSeqBadge(dst, a, bx-20-off, by-24, in.Seq, hot, !valid)
+			if actor != nil {
+				drawIntentTether(dst, bx, by, sx, sy-3, lineAlpha)
+			}
+			drawSeqBadge(dst, a, bx, by, in.Seq, hot, !valid, lineAlpha)
 		}
 		if !valid {
-			drawDiamond(dst, bx, by+8, 22, 11, nil, alpha(ColDim, 0.7), 2)
-			a.DrawTextShadowed(dst, "×", bx, by+1, 12, ColCream, 1)
+			// Invalid intents always mark their locked origin cell, never a HUD
+			// badge or the floating sprite center.
+			drawDiamond(dst, ox, oy, 22, 11, nil, alpha(ColDim, 0.7), 2)
+			a.DrawTextShadowed(dst, "×", ox, oy-6, 12, ColCream, 1)
 			continue
 		}
+		la := float32(lineAlpha)
 		switch in.Kind {
 		case core.IntentPush:
 			tx, ty := cellTopCenter(in.Target.R, in.Target.C, u.Board[in.Target.R][in.Target.C])
-			drawDiamond(dst, tx, ty, 25, 12.5, alpha(ColWarn, float32(0.14*pulse+0.08)), alpha(ColEnemy, 0.9), 1.8)
-			dx, dy := float64(in.Dir.R), float64(in.Dir.C)
-			ex, ey := tx+float64(in.Dir.C-in.Dir.R)*StepX*float64(max(1, in.Amount))*0.95, ty+float64(in.Dir.R+in.Dir.C)*StepY*float64(max(1, in.Amount))*0.95
-			_ = dx
-			_ = dy
-			drawArrowBetween(dst, tx, ty, ex, ey, clr, 2.4, 5, 3, 9)
+			drawDiamond(dst, tx, ty, 25, 12.5, alpha(ColWarn, float32(0.14*pulse+0.08)*la), alpha(ColEnemy, 0.9*la), 1.8)
+			ex, ey := tx+float64(in.Dir.C-in.Dir.R)*StepX*float64(max(1, in.Amount)), ty+float64(in.Dir.R+in.Dir.C)*StepY*float64(max(1, in.Amount))
+			drawIntentArrow(dst, tx, ty, ex, ey, clr, 2.4, 5, 3, 10, lineAlpha)
 		case core.IntentMovePush:
 			px, py := cellTopCenter(in.Origin.R, in.Origin.C, u.Board[in.Origin.R][in.Origin.C])
 			for _, step := range in.Path {
 				sx, sy := cellTopCenter(step.R, step.C, u.Board[step.R][step.C])
-				drawDiamond(dst, sx, sy, 24, 12, alpha(ColEnemy, 0.07), alpha(ColEnemy, 0.55), 1.2)
-				drawDashedLine(dst, px, py, sx, sy, 4, 3, 1.8, alpha(ColEnemy, 0.75), true, 7)
+				drawDiamond(dst, sx, sy, 24, 12, alpha(ColEnemy, 0.07*la), alpha(ColEnemy, 0.55*la), 1.2)
+				drawIntentArrow(dst, px, py, sx, sy, clr, 1.8, 4, 3, 7, lineAlpha)
 				px, py = sx, sy
 			}
 			if in.Note == "move" {
 				if len(in.Path) > 0 {
 					sx, sy := cellTopCenter(in.Path[len(in.Path)-1].R, in.Path[len(in.Path)-1].C, u.Board[in.Path[len(in.Path)-1].R][in.Path[len(in.Path)-1].C])
-					drawDiamond(dst, sx, sy, 26, 13, alpha(ColWarn, float32(0.12+0.08*pulse)), alpha(ColEnemy, 0.85), 1.8)
+					drawDiamond(dst, sx, sy, 26, 13, alpha(ColWarn, float32(0.12+0.08*pulse)*la), alpha(ColEnemy, 0.85*la), 1.8)
 				}
 			} else {
 				tx, ty := cellTopCenter(in.Target.R, in.Target.C, u.Board[in.Target.R][in.Target.C])
-				drawDiamond(dst, tx, ty, 25, 12.5, alpha(ColWarn, float32(0.14*pulse+0.08)), alpha(ColEnemy, 0.9), 1.8)
-				ex, ey := tx+float64(in.Dir.C-in.Dir.R)*StepX*float64(max(1, in.Amount))*0.95, ty+float64(in.Dir.R+in.Dir.C)*StepY*float64(max(1, in.Amount))*0.95
-				drawArrowBetween(dst, tx, ty, ex, ey, clr, 2.4, 5, 3, 9)
+				drawDiamond(dst, tx, ty, 25, 12.5, alpha(ColWarn, float32(0.14*pulse+0.08)*la), alpha(ColEnemy, 0.9*la), 1.8)
+				ex, ey := tx+float64(in.Dir.C-in.Dir.R)*StepX*float64(max(1, in.Amount)), ty+float64(in.Dir.R+in.Dir.C)*StepY*float64(max(1, in.Amount))
+				drawIntentArrow(dst, tx, ty, ex, ey, clr, 2.4, 5, 3, 10, lineAlpha)
 			}
 		case core.IntentLeapPush:
-			ox, oy := cellTopCenter(in.Origin.R, in.Origin.C, u.Board[in.Origin.R][in.Origin.C])
-			if len(in.Path) > 0 {
-				lp := in.Path[len(in.Path)-1]
+			if lp, ok := intentLeapLanding(in); ok {
 				lx, ly := cellTopCenter(lp.R, lp.C, u.Board[lp.R][lp.C])
-				// Curved leap arc.
-				var path vector.Path
-				path.MoveTo(float32(ox), float32(oy))
-				ctrlX, ctrlY := (ox+lx)/2, math.Min(oy, ly)-48
-				path.QuadTo(float32(ctrlX), float32(ctrlY), float32(lx), float32(ly))
-				vg.StrokePath(dst, &path, 1.8, clr, true)
-				drawDiamond(dst, lx, ly, 25, 12.5, alpha(ColEnemy, 0.15), alpha(ColEnemy, 0.9), 1.8)
+				drawIntentLeapArc(dst, ox, oy, lx, ly, clr, lineAlpha)
+				drawDiamond(dst, lx, ly, 25, 12.5, alpha(ColEnemy, 0.15*la), alpha(ColEnemy, 0.9*la), 1.8)
 				if in.Note != "move" {
 					tx, ty := cellTopCenter(in.Target.R, in.Target.C, u.Board[in.Target.R][in.Target.C])
-					drawDiamond(dst, tx, ty, 25, 12.5, alpha(ColWarn, float32(0.14*pulse+0.08)), alpha(ColEnemy, 0.9), 1.8)
-					ex, ey := tx+float64(in.Dir.C-in.Dir.R)*StepX*float64(max(1, in.Amount))*0.95, ty+float64(in.Dir.R+in.Dir.C)*StepY*float64(max(1, in.Amount))*0.95
-					drawArrowBetween(dst, tx, ty, ex, ey, clr, 2.4, 5, 3, 9)
+					drawDiamond(dst, tx, ty, 25, 12.5, alpha(ColWarn, float32(0.14*pulse+0.08)*la), alpha(ColEnemy, 0.9*la), 1.8)
+					ex, ey := tx+float64(in.Dir.C-in.Dir.R)*StepX*float64(max(1, in.Amount)), ty+float64(in.Dir.R+in.Dir.C)*StepY*float64(max(1, in.Amount))
+					drawIntentArrow(dst, tx, ty, ex, ey, clr, 2.4, 5, 3, 10, lineAlpha)
 				}
 			}
 		case core.IntentRowSweep:
@@ -556,7 +689,7 @@ func drawIntents(dst *ebiten.Image, a *Assets, u BoardUI) {
 			var sx1, sy1, sx2, sy2 float64
 			for c := 0; c < core.BoardSize; c++ {
 				x, y := cellTopCenter(row, c, u.Board[row][c])
-				drawDiamond(dst, x, y, 27, 14, alpha(ColWarn, float32(0.08+0.06*pulse)), alpha(ColEnemy, 0.5), 1.3)
+				drawDiamond(dst, x, y, 27, 14, alpha(ColWarn, float32(0.08+0.06*pulse)*la), alpha(ColEnemy, 0.5*la), 1.3)
 			}
 			if in.Dir.C > 0 {
 				sx1, sy1 = cellTopCenter(row, 0, u.Board[row][0])
@@ -567,24 +700,24 @@ func drawIntents(dst *ebiten.Image, a *Assets, u BoardUI) {
 				sx2, sy2 = cellTopCenter(row, 0, u.Board[row][0])
 				sx2 -= 20
 			}
-			drawArrowBetween(dst, sx1, sy1-6, sx2, sy2-6, clr, 2.8, 7, 4, 10)
+			drawIntentArrow(dst, sx1, sy1-6, sx2, sy2-6, clr, 3.0, 7, 4, 10, lineAlpha)
 		case core.IntentSlam:
 			for _, cpos := range in.Cells {
 				if !cpos.Valid() {
 					continue
 				}
 				x, y := cellTopCenter(cpos.R, cpos.C, u.Board[cpos.R][cpos.C])
-				drawDiamond(dst, x, y, 26, 13, alpha(ColWarn, float32(0.18+0.12*pulse)), alpha(ColEnemy, 0.9), 2)
+				drawDiamond(dst, x, y, 26, 13, alpha(ColWarn, float32(0.18+0.12*pulse)*la), alpha(ColEnemy, 0.9*la), 2)
 				// Starburst marker.
 				for k := 0; k < 4; k++ {
 					ang := float64(k)*math.Pi/4 + 0.2
 					dx, dy := math.Cos(ang)*10, math.Sin(ang)*7
-					vg.StrokeLine(dst, float32(x-dx), float32(y-dy), float32(x+dx), float32(y+dy), 1.6, alpha(ColGold, 0.9), true)
+					vg.StrokeLine(dst, float32(x-dx), float32(y-dy), float32(x+dx), float32(y+dy), 1.6, alpha(ColGold, float32(0.9*lineAlpha)), true)
 				}
-				a.DrawTextShadowed(dst, "砸", x, y-20, 12, ColGold, 1)
+				a.DrawTextShadowed(dst, "砸", x, y-20, 12, alpha(ColGold, float32(lineAlpha)), 1)
 			}
 		case core.IntentVortexPull:
-			a.DrawTextShadowed(dst, "向心拉拽", GridCenterX, GridCenterY-72, 12, ColWarn, 1)
+			a.DrawTextShadowed(dst, "向心拉拽", GridCenterX, GridCenterY-72, 12, alpha(ColWarn, float32(lineAlpha)), 1)
 			// Eight inward arrows along the four axes.
 			for _, d := range []struct {
 				x, y, tx, ty float64
@@ -592,18 +725,18 @@ func drawIntents(dst *ebiten.Image, a *Assets, u BoardUI) {
 				{176, 130, 290, 160}, {520, 130, 406, 160},
 				{176, 242, 290, 196}, {520, 242, 406, 196},
 			} {
-				drawArrowBetween(dst, d.x, d.y, d.tx, d.ty, alpha(ColEnemy, 0.85), 2, 5, 3, 8)
+				drawIntentArrow(dst, d.x, d.y, d.tx, d.ty, alpha(ColEnemy, float32(0.85*lineAlpha)), 2, 5, 3, 8, lineAlpha)
 			}
-			_ = pulse
 		case core.IntentSummon:
 			sx, sy := boardSpriteCenter(u, actor)
 			// Extra circular "召" badge next to the sequence badge.
-			vector.FillCircle(dst, float32(sx+21), float32(sy-24), 8.5, ColDeepDark, true)
-			vector.FillCircle(dst, float32(sx+21), float32(sy-24), 7.5, ColGold, true)
-			vector.StrokeCircle(dst, float32(sx+21), float32(sy-24), 8, 1.2, ColCream, true)
-			a.DrawText(dst, "召", sx+21, sy-30.5, 12, ColDeepDark, 1)
-			a.DrawTextShadowed(dst, "召唤炮手", sx, sy-46, 12, ColGold, 1)
-			drawDiamond(dst, GridCenterX, GridCenterY+58, 34, 17, nil, alpha(ColGold, 0.75), 2)
+			ss := float32(clampF(lineAlpha+0.05, 0, 1))
+			vector.FillCircle(dst, float32(sx+21), float32(sy-24), 8.5, alpha(ColDeepDark, ss), true)
+			vector.FillCircle(dst, float32(sx+21), float32(sy-24), 7.5, alpha(ColGold, ss), true)
+			vector.StrokeCircle(dst, float32(sx+21), float32(sy-24), 8, 1.2, alpha(ColCream, ss), true)
+			a.DrawText(dst, "召", sx+21, sy-30.5, 12, alpha(ColDeepDark, ss), 1)
+			a.DrawTextShadowed(dst, "召唤炮手", sx, sy-46, 12, alpha(ColGold, float32(lineAlpha)), 1)
+			drawDiamond(dst, GridCenterX, GridCenterY+58, 34, 17, nil, alpha(ColGold, float32(0.75*lineAlpha)), 2)
 		}
 	}
 }
@@ -621,12 +754,8 @@ func boardSpriteCenter(u BoardUI, p *core.Piece) (float64, float64) {
 	if p.Kind == core.PieceVortex {
 		return GridCenterX, GridCenterY - 10
 	}
-	x, y := cellTopCenter(p.Pos.R, p.Pos.C, u.Board[p.Pos.R][p.Pos.C])
-	size := 46.0
-	if p.Kind == core.PiecePincer || p.Kind == core.PieceEye {
-		size = 54
-	}
-	return x, y - 9 - size*0.25
+	x, yBase := cellAnchor(p.Pos.R, p.Pos.C)
+	return x, yBase - cellLift(u.Board[p.Pos.R][p.Pos.C]) + pieceCenterOffsetY(p.Kind)
 }
 
 // ---- player preview rendering ----------------------------------------------

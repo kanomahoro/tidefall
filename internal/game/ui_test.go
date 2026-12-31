@@ -101,8 +101,15 @@ func TestRightPanelCopyFits(t *testing.T) {
 			}
 		}
 	}
-	for mode, lines := range rightPanelTips {
-		check("tip/"+mode, lines, 5)
+	for _, lines := range [][]string{
+		{"每子限 1 次", "点棋子行动", "行动后可结束"},
+		{"可再动 1 子", "或按 Space", "结束回合"},
+		{"无棋子可动", "或按 Space", "结束回合"},
+		{"行动已用尽", "按 Space", "结束回合"},
+		{"可用卷轴", "或按 Space", "结束回合"},
+		{"最多 2 步", "让 ★ 落水"},
+	} {
+		check("tip", lines, 5)
 	}
 	for mode := ModePiece; mode <= ModeScrollQuake; mode++ {
 		for _, kind := range []core.PieceKind{core.PieceAnchor, core.PieceWave, core.PieceRam, core.PieceSkip} {
@@ -169,11 +176,12 @@ func TestBattlePanelCopyFits(t *testing.T) {
 	// at least a 10px right margin (max 128px).
 	for _, s := range []string{
 		"点卷轴施放，不占行动",
+		"潮汐术卷轴",
 		"残局不携带卷轴/遗物",
 		"1-4 选子 · 悬停预览",
 		"※ 本回合结束涨潮！",
 		"含 12 个行动重置",
-		"涨潮将吞没红框地块",
+		"涨潮将吞没蓝框地块",
 	} {
 		if w := a.TextWidth(s, 12); w > 128.01 {
 			t.Errorf("left rail %q is %.1fpx wide, max 128", s, w)
@@ -181,8 +189,10 @@ func TestBattlePanelCopyFits(t *testing.T) {
 	}
 	// Right-rail fixed hint list must stay inside the 92px column.
 	for _, s := range []string{
-		"1-4 选子", "Z/右键 撤销", "Tab 切换模式", "Esc 取消/暂停", "Esc 取消/退出",
-		"点高亮格行动", "Space 结束",
+		"1-4 选子", "Z/右键 撤销", "Tab 切换模式", "Esc 取消/暂停",
+		"点高亮格行动", "Space 结束", "Esc 取消/退出",
+		"每子限 1 次", "点棋子行动", "行动后可结束", "可再动 1 子",
+		"行动已用尽", "按 Space", "结束回合", "最多 2 步", "让 ★ 落水",
 	} {
 		if w := a.TextWidth(s, 12); w > 82.01 {
 			t.Errorf("right rail hint %q is %.1fpx wide, max 82", s, w)
