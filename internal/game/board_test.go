@@ -1,6 +1,8 @@
 package game
 
 import (
+	"image/color"
+	"math"
 	"testing"
 
 	"tidefall/internal/core"
@@ -27,6 +29,49 @@ func TestPickCellTightenedBodyTolerance(t *testing.T) {
 	// Top-face picking still wins on the cell centre.
 	if pos, ok := PickCell(ax, ay, &board); !ok || pos != (core.Pos{R: 0, C: 5}) {
 		t.Fatalf("top face should select (0,5), got %v ok=%v", pos, ok)
+	}
+}
+
+func TestPlayerPreviewColorsContrastWithDarkBacking(t *testing.T) {
+	fill, stroke := highlightStyle(HlMove)
+	wantFill := alpha(colMoveBlue, 0.24)
+	if fill != wantFill {
+		t.Fatalf("HlMove fill = %v, want blue %v", fill, wantFill)
+	}
+	wantStroke := alpha(colMoveLine, 0.98)
+	if stroke != wantStroke {
+		t.Fatalf("HlMove stroke = %v, want blue %v (must not fall back to cream)", stroke, wantStroke)
+	}
+	if stroke == alpha(ColCream, 0.72) {
+		t.Fatal("HlMove stroke must not use ColCream")
+	}
+	relLum := func(c color.NRGBA) float64 {
+		lin := func(v uint8) float64 {
+			f := float64(v) / 255.0
+			if f <= 0.03928 {
+				return f / 12.92
+			}
+			return math.Pow((f+0.055)/1.055, 2.4)
+		}
+		return 0.2126*lin(c.R) + 0.7152*lin(c.G) + 0.0722*lin(c.B)
+	}
+	contrast := func(a, b color.NRGBA) float64 {
+		la, lb := relLum(a), relLum(b)
+		if la < lb {
+			la, lb = lb, la
+		}
+		return (la + 0.05) / (lb + 0.05)
+	}
+	dark := color.NRGBAModel.Convert(ColDeepDark).(color.NRGBA)
+	for name, c := range map[string]color.NRGBA{
+		"move line":  color.NRGBAModel.Convert(colMoveLine).(color.NRGBA),
+		"hover gold": color.NRGBAModel.Convert(alpha(ColGold, 0.95)).(color.NRGBA),
+		"push gold":  color.NRGBAModel.Convert(ColGold).(color.NRGBA),
+		"wave aqua":  color.NRGBAModel.Convert(ColAqua).(color.NRGBA),
+	} {
+		if got := contrast(c, dark); got < 4.5 {
+			t.Errorf("%s contrast against ColDeepDark = %.2f, want >= 4.5", name, got)
+		}
 	}
 }
 

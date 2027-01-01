@@ -156,7 +156,6 @@ type tutorialScene struct {
 	time   float64
 	hover  int
 	sel    int
-	parent *tutorialScene // unused placeholder to keep struct simple
 }
 
 func newTutorialScene(g *Game, onDone func()) *tutorialScene {

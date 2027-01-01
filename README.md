@@ -28,7 +28,7 @@
 | **奖励三选一** | **每日残局** |
 | ![奖励](docs/screenshots/09_reward.png) | ![每日残局](docs/screenshots/13_daily.png) |
 
-更多截图可由 `scripts/qa_tour.sh` 生成（覆盖主界面、舰队、海图、战斗、战斗/回合结算、奖励、刻印镶嵌、避风港、每日残局、图鉴、解锁、设置、教程、三 Boss、暂停与敌人回合、通关页、潮汐神龛、失败结算与教程第 5 关卷轴槽展示实测共 28 张）。
+更多截图可由 `scripts/qa_tour.sh` 生成（共 35 张：完整流程、奖励/服务、每日残局、图鉴、设置、五关教程、三 Boss、暂停/结算，以及 29–35 号移动/推挤/水流/卷轴操作预览实测）。
 
 ## 文档索引
 
@@ -41,7 +41,7 @@
 | [`docs/BALANCE.md`](docs/BALANCE.md) | 数值、掉落、定价、Ascension 与无尽缩放表 |
 | [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) | 第三方 Go 模块、Go 运行时与字体的许可证与声明原文 |
 | [`assets/fonts/README.md`](assets/fonts/README.md) | 内嵌字体版本、校验和、OFL 与缺字说明 |
-| `docs/screenshots/` | 28 张 QA 实测截图 |
+| `docs/screenshots/` | 35 张 QA 实测截图 |
 
 ## 快速开始
 
@@ -121,13 +121,12 @@ go vet ./...
 ./scripts/qa_tour.sh dist/qa
 ```
 
-覆盖要点：
+覆盖要点（共 99 个 Test 函数）：
 
-- `internal/core`：12 个边界用例（重甲防推、防非潮汐崩塌、不防潮、筑高填水、撞角只塌起点、汐师视线阻挡、不叠降级、`MovePass`、自动跳过、礁壳蟹仅反震近战、浮漂优先于轻身、浮雷连爆）+ 连锁惯性、碎礁之角、怒涛回响、反冲靴、借力水跃、末日锚链、嗜血冲锋、沉船余烬、滞潮之镜、卷轴、Boss 机制、跨爆炸波次的单次结算降级上限与意图路径回滚等。
-- `internal/enemy`：意图规划、召唤物延后一回合、嗜水/进阶推挤距离、锚卫/近距目标优先级、漩涡偶数回合拉拽、蟹/潮行者移动规则。
-- `internal/run`：全遭遇/全舰队/多 Ascension 组建校验、五层地图、12 战全流程与无尽入口、失败保留贝壳、奖励池枯竭补位、解锁定价、原子存读档与损坏备份、随机合法动作 Bot 全状态机巡检，以及**三个 Boss 在默认均衡舰队下的逐步脚本化通关测试**（裂礁巨钳 5 回合、漩涡母体 3 回合、渊潮之眼 6 回合，真实经过遭遇、敌方规划、潮汐与结算）。
-- `internal/puzzle`：多日期确定性、BFS 校验恰为 2 步、30 个连续日期与兜底模板。
-- `internal/game`：教程五关真实规则流程（碰撞降级、意图打断/拉偏、跃迁跨水、浮雷连锁、卷轴不占行动与重甲不防潮汐）、内嵌字体缺字检查（UI 特殊符号全部存在于 Fusion Pixel）、音效 ±半音 PCM 重采样与连击池、UTF-8 截断与主菜单续档/日报信息测试。
+- `internal/core`：12 个必测边界（重甲/潮汐/筑高/视线/降级上限/浮雷等）及遗物、卷轴、Boss 机制与结算顺序边界。
+- `internal/enemy` / `internal/run`：意图规划与移动规则；全遭遇/舰队/Ascension 组建、地图与 12 战流程、存档/解锁/奖励、随机 Bot，以及三 Boss 默认均衡舰队脚本化通关（5/3/6 回合）。
+- `internal/puzzle` / `internal/game`：每日残局确定性与 BFS；五关教程、字体缺字、40 PNG/16 SFX/2 BGM 解码、文字像素对齐、窄栏文案宽度、玩家预览配色对比度与主菜单续档。
+- QA：`bash scripts/qa_tour.sh dist/qa` 产出 35 张真实 Ebitengine 巡检截图（含 7 类操作预览）。
 
 ## 目录结构
 
@@ -161,7 +160,7 @@ CHANGELOG.md           变更记录（Unreleased 记录区 + v1.0.0）
 
 ## 素材与许可
 
-- 游戏内图像与音频素材（`assets/` 下的全部 PNG、ICO/窗口图标、WAV SFX 与 BGM）除以下 3 张背景外均由 **Google Gemini 生成**；`keyart/menu_bg_640x360.png`、`keyart/battle_bg_400x360.png`、`keyart/map_bg_640x360.png` 来自项目配套背景素材（原外部素材包已移除，运行所需 PNG 保留在 `assets/keyart/` 并内嵌进单文件二进制）。游戏不联网，也不在运行时加载外置素材包。
+- 游戏内全部图像与音频素材（`assets/` 下的所有 PNG，含 `keyart/` 三张全幅背景、`tidefall.ico`/窗口图标、WAV SFX 与 BGM）均由 **Google Gemini 生成**。游戏不联网，也不在运行时加载外部素材。
 - 字体：Fusion Pixel Font © TakWolf 及上游作者，SIL Open Font License 1.1，详见 `assets/fonts/OFL.txt` 与 `assets/fonts/README.md`。
 - 项目代码采用 MIT License，见根目录 [`LICENSE`](LICENSE)。
 - 第三方 Go 模块、Go 运行时及构建期工具的许可证与声明原文见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。

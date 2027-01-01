@@ -1,6 +1,6 @@
 # 《潮汐弈》（Tidefall）素材索引 `ASSETS_INDEX.md`
 
-> 供 OpenCode / 编码代理直接检索 `assets/` 目录资源使用。除 `assets/fonts/` 下的 Fusion Pixel 字体（SIL OFL 1.1）外，本目录下的其余图像与音频素材（ICO/窗口图标、图块、棋子、敌人、Boss、卷轴、节点、UI、遗物、刻印、WAV/OGG）均由 Google Gemini 生成；3 张全幅背景（`keyart/menu_bg_640x360.png`、`keyart/battle_bg_400x360.png`、`keyart/map_bg_640x360.png`）来自项目配套背景素材（原外部素材包已移除，PNG 本体保留在本目录并内嵌进二进制），为不透明整幅海面/海图底图，并非透明抠图。其余 PNG 均已抠除纯色背景为 RGBA 透明底，风格统一为深海低饱和像素风（背景参考 `#1A3647`，玩家钴蓝 `#2F80ED`，敌方珊瑚红 `#EB5757`，预警红 `#FF6B6B`）。逻辑分辨率基准为 `640×360`（默认 2× 启动窗口 `1280×720`）。
+> 供 OpenCode / 编码代理直接检索 `assets/` 目录资源使用。除 `assets/fonts/` 下的 Fusion Pixel 字体（SIL OFL 1.1）外，本目录下的全部图像与音频素材（ICO/窗口图标、三张 `keyart/` 全幅背景、图块、棋子、敌人、Boss、卷轴、节点、UI、遗物、刻印、WAV/OGG）均由 **Google Gemini 生成**。三张全幅背景为不透明整幅海面/海图底图，其余 PNG 均已抠除纯色背景为 RGBA 透明底；整体为深海低饱和像素风（背景参考 `#1A3647`，玩家钴蓝 `#2F80ED`，敌方珊瑚红 `#EB5757`，预警红 `#FF6B6B`）。逻辑分辨率基准为 `640×360`（默认 2× 启动窗口 `1280×720`）。
 
 ## 1. 应用图标与背景主视觉
 
@@ -112,7 +112,7 @@
 | `audio/bgm/tidefall_bgm_loop.wav` | 轻量无缝循环环境战术 BGM（~23s，D Dorian，WAV 单声道） |
 | `audio/bgm/tidefall_theme_main.ogg` | 主界面 / 战斗氛围主题曲（~2m58s，44.1kHz 立体声 OGG Vorbis，Ebitengine 原生纯 Go 解码） |
 
-## 11. 需由代码绘制或外部补齐的资源
+## 11. 程序化绘制与字体
 
-- **程序化绘制（无需 PNG）**：实线白移动箭头、虚线黄推挤箭头、虚线红敌方意图箭头与顺序角标（`1/2/3`）、地形升降 `▼/▲` 角标、橙色撞击星芒、白色水花/碎屑粒子；连击变调基于 `audio/sfx/*.wav` 动态调整播放速率。
-- **外部字体（需自行放入 `assets/fonts/`）**：直接使用**完整**开源轻量像素中文字体（推荐 **Fusion Pixel 缝合像素字体** `.ttf`），无需手工裁剪子集，直接通过 `//go:embed` 打包，避免后续改文案漏字。
+- **程序化绘制（无需 PNG）**：玩家候选/悬停/目标/卷轴预览与移动/推挤/水流/换位/海震箭头的双层描边、红橙敌方意图箭头与顺序角标（`1/2/3`）、地形升降 `▲/▼` 角标、矢量勾号、橙色撞击星芒、白色水花/碎屑粒子；连击变调基于 `audio/sfx/*.wav` 动态调整播放速率。
+- **字体（已内置）**：`assets/fonts/fusion-pixel-12px-proportional-zh_hans.ttf`（Fusion Pixel 缝合像素字体，OFL 1.1）通过 `//go:embed` 打包，未裁剪子集；缺字由 `TestFontGlyphCoverage` 守护。

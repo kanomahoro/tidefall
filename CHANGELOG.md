@@ -25,7 +25,7 @@
 
 ### Added
 
-- 接入三张配套像素背景（原外部素材包已移除，PNG 保留在 `assets/keyart/` 并内嵌进二进制）：`assets/keyart/menu_bg_640x360.png`（主界面）、`battle_bg_400x360.png`（战斗/每日残局/教程/Boss 棋盘区 `x=148`）、`map_bg_640x360.png`（海图/舰队/图鉴/设置/奖励/刻印/避风港/神龛/结算/通关页）；新增 `drawBackdrop` 统一绘制并在图片缺失时回退纯色。
+- 接入三张由 Google Gemini 生成的像素背景（PNG 位于 `assets/keyart/` 并内嵌进二进制）：`assets/keyart/menu_bg_640x360.png`（主界面）、`battle_bg_400x360.png`（战斗/每日残局/教程/Boss 棋盘区 `x=148`）、`map_bg_640x360.png`（海图/舰队/图鉴/设置/奖励/刻印/避风港/神龛/结算/通关页）；新增 `drawBackdrop` 统一绘制并在图片缺失时回退纯色。
 - 新增 `vg.FillPath` / `vg.StrokePath` 路径绘制辅助函数（强制设置 `ColorScale`），新增主菜单退出置位测试与 WSL 窗口标题回退测试。
 - 音效连击动态变调：每个 SFX 启动期预解码后额外生成 ±1 半音 PCM 变体（仍为 44.1kHz 立体声，不创建第二个音频 Context），550ms 内连续触发同名音效时按 +1 → -1 → 原调循环，保持 3 路原调 + 2×2 路变调 Player 轮换。
 - 新手教程扩充为 5 关互动残局：坍塌与推挤、碰撞降级与高地、意图打断与拉偏、跃迁与浮雷连锁、潮汐/重甲/卷轴；第 5 关在教程简单左栏中显示真实卷轴槽，并将 `allowScroll` 按关卡库存开启。
@@ -40,10 +40,12 @@
 - 排版与窄栏布局：战斗/每日/教程右栏改用 `idleTipLines` 与 `modeLinesFor` 人工短句/显式分行（配合 `TestRightPanelCopyFits` 约束 82px 宽度）；战斗左栏底提示缩短为 `点卷轴施放，不占行动`（原宽 144px 超出 138px 限宽，新文案 120px 留足 10px 右边距）；教程左栏用 `LeftHeader()` 输出两行目标标题与均衡说明；避风港/神龛刻印服务描述改为 `（需选棋子与槽位）`、服务卡加高到 `200`；暂停面板加高到 `230` 并下移底部提示；每日结算按钮上移/提示留白；奖励页“跳过”按钮上移；通关页面板加宽到 `W=448` 并缩短无尽说明；失败结算长句改写；舰队描述显式分行并消除专有名词/孤字断行。
 - 棋盘可读性升级：棋子使用脚底椭圆投影与更小的 38px 普通/48px Boss 贴图（跃迁/潮行者单独校准脚底基线），高亮与悬停框移入逐格地面层、保留高台遮挡；敌方意图线全部加暗色衬底，悬停持有意图的敌人时其余意图线压暗；涨潮预警改为蓝青框+水波标记并改用普通地面底图，敌方攻击保持红橙框与箭头；失效意图的灰菱形和 `×` 固定在原格顶面；已行动棋子在脚边加灰勾，存在行动重置 token 时改为金色 `+` 标记。
 - 战斗文案与提示：四枚棋子描述统一说明行动消耗、每子限动与离开起点坍塌；按钮补 `(1)` 消耗，推远/拉近/直击/不推挤/移动/筑高/水流在悬停时由顶部说明条解释；左栏标题统一为“潮汐术卷轴”，右栏空闲提示按行动状态动态切换（空闲/可再动/无棋可动/用尽/可用卷轴），教程右栏补 `1-4 选子` 并去掉与左栏重复的提示、每日右栏只保留目标规则。
+- 玩家操作框与预览箭头对比度：新增 `drawOutlinedDiamond`、`solidOutlinedArrowBetween`、`dashedOutlinedArrowBetween`、`dashedOutlinedLine` 与 `colMoveBlue #1E6FE0` / `colMoveLine #4CA3FF`；`HlMove`、移动箭头/落点框改亮蓝 + `ColDeepDark` 双层描边；悬停框改为金色 `ColGold` + `ColDeepDark` 底；筑高、目标、卷轴、撞角推挤、汐师水流直击/推拉、换位漩涡与海震卷轴预览全部增加暗色衬底；`RaiseFirst`/筑高主格与额外格统一描边菱形。QA 巡检追加 29–35 号 7 张操作预览截图（QA 专用沙盒场景，不影响正常流程）。
 
 ### Removed
 
 - 移除不再使用的旧参考图 `assets/keyart/tidefall_keyart_640x360.png` 与 `assets/keyart/tidefall_keyart_1280x720.png`（约 1.33 MiB），嵌入 PNG 总数调整为 40。
+- 删除 `internal/game/scene_tutorial.go` 中未使用的 `tutorialScene.parent` 占位字段。
 
 ### Fixed
 
@@ -85,9 +87,13 @@
 - 添加根目录 `LICENSE`（MIT）并在 `README.md` 的素材与许可章节注明：项目代码 MIT，内嵌字体为 SIL OFL 1.1。
 - 补充素材来源与第三方许可证：`README.md` 与 `assets/ASSETS_INDEX.md` 注明游戏图像/音频素材（除 Fusion Pixel 字体外）均由 Google Gemini 生成；新增 `THIRD_PARTY_NOTICES.md`，收录全部 Go 模块、Go 运行时、构建期 `rsrc` 工具及 Ebitengine 捆绑库的许可证/声明原文，并在 README 文档索引与素材许可章节链接。
 - 棋盘可读性与教程优化后更新 `README.md`、`AGENTS.md`、`docs/HANDOFF.md` 与 `docs/screenshots/`：教程改为 5 关，QA 截图扩为 28 张，记录 98 个 Test 函数与验证结果。
+- 对比度修复后整批覆盖 `docs/screenshots/` 为 35 张（新增 `29_battle_move_preview` … `35_battle_scroll_raise_preview`），同步更新 `README.md`、`AGENTS.md`、`docs/HANDOFF.md` 的截图数量与验证记录。
+- 移除外部临时修复清单文档；统一素材来源说明为“除 Fusion Pixel 字体外全部图像/音频（含 3 张全幅背景）均由 Google Gemini 生成”；精简重写 `docs/HANDOFF.md`，更新 `README.md` 测试概览与 `assets/ASSETS_INDEX.md` 的过时字体/绘制描述，并同步 `AGENTS.md` 测试基线为 99 个。
 
 ### Verification
 
+- 2027-01-01 文档整理与全量复验：`go test -count=1 ./...`、`go test -race -count=1 ./...`、`go vet ./...` 全部通过（99 个 Test 函数）；确认外部修复清单已移除且仓库内无残留引用。
+- 2027-01-01 玩家操作框与预览箭头对比度修复：`go test -count=1 ./...`（99 个 Test 函数，新增 `TestPlayerPreviewColorsContrastWithDarkBacking`）、`go test -race -count=1 ./internal/game/...` 与 `go vet ./...` 全绿；`bash scripts/qa_tour.sh /tmp/opencode/qa-contrast` 产出 35 张 PNG 并目视核对 05/06 及 29–35 中候选框、悬停金框、移动/推挤/水流/卷轴箭头与落点框的暗色衬底；`bash scripts/build.sh` 生成 `dist/tidefall.exe`（28,756,480 字节）与 `dist/tidefall-linux-amd64`（28,000,519 字节）。
 - 2027-01-01 棋盘可读性/操作提示/5 关教程优化：`go test -count=1 ./...`（98 个 Test 函数）与 `go test -race -count=1 ./...` 全绿；`go vet ./...` 无告警；`TestRightPanelCopyFits`、`TestBattlePanelCopyFits`、`TestPieceDescriptionsFitTooltip`、`TestModeButtonTooltipFits`、`TestTutorialHeadersFitTopStrip` 覆盖新增文案宽度；`bash scripts/qa_tour.sh` 产出 28 张截图（新增 `28_tutorial_scroll.png`），目视确认脚底投影、意图双层描边、地面高亮、蓝框潮汐与红框敌袭区分、动态右栏提示与教程第 5 关卷轴槽；`bash scripts/build.sh` 重新生成 `dist/tidefall.exe`（28,727,808 字节）与 `dist/tidefall-linux-amd64`（27,971,847 字节）。
 - 2027-01-01 优化前基线：`go test -count=1 ./...`（85 个 Test 函数）与 `go test -race -count=1 ./...` 全绿；`go vet ./...` 无告警；`TestFontGlyphCoverage` 通过；`TestEmbeddedAssetsDecode` 确认 40 PNG 且旧 keyart 已移除；`TestSnapTextOrigin`、`TestRightPanelCopyFits`、`TestBattlePanelCopyFits`、`TestRewardCardCopyFits`、`TestFleetDescriptionsFitCards`、`TestServiceCopyFitsCards` 覆盖文字取整、左右栏文案与卡片描述宽度。
 - `bash scripts/build.sh` 生成双平台单文件产物：`dist/tidefall.exe` 28,704,256 字节、`dist/tidefall-linux-amd64` 27,951,367 字节。

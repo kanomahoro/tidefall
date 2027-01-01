@@ -211,10 +211,15 @@ func tileAsset(t core.Terrain) string {
 	}
 }
 
+var (
+	colMoveBlue = mustHex("#1E6FE0")
+	colMoveLine = mustHex("#4CA3FF")
+)
+
 func highlightStyle(kind HighlightKind) (fill, stroke color.NRGBA) {
 	switch kind {
 	case HlMove:
-		return alpha(ColCream, 0.09), alpha(ColCream, 0.72)
+		return alpha(colMoveBlue, 0.24), alpha(colMoveLine, 0.98)
 	case HlRaise:
 		return alpha(ColGreen, 0.14), alpha(ColGreen, 0.9)
 	case HlTarget:
@@ -325,17 +330,17 @@ func (BoardRenderer) Draw(dst *ebiten.Image, a *Assets, u BoardUI) {
 				// Ground-layer highlights: under the pieces, inside this cell.
 				if kind, ok := u.Highlights[pos]; ok {
 					fill, stroke := highlightStyle(kind)
-					drawDiamond(dst, ax, ay-lift, 27, 14, fill, stroke, 1.8)
+					drawOutlinedDiamond(dst, ax, ay-lift, 27, 14, fill, stroke, 1.8)
 					if kind == HlTarget {
 						pulse := 0.7 + 0.3*math.Sin(u.Time*7)
-						drawDiamond(dst, ax, ay-lift, 24+pulse*2, 12+pulse, nil, stroke, 2)
+						drawOutlinedDiamond(dst, ax, ay-lift, 24+pulse*2, 12+pulse, nil, stroke, 2)
 					}
 				}
 				if u.HasFirst && u.RaiseFirst == pos {
-					drawDiamond(dst, ax, ay-lift, 27, 14, alpha(ColGold, 0.24), ColGold, 2.4)
+					drawOutlinedDiamond(dst, ax, ay-lift, 27, 14, alpha(ColGold, 0.24), ColGold, 2.4)
 				}
 				if u.HasHover && u.HoverCell == pos {
-					drawDiamond(dst, ax, ay-lift, 27, 14, nil, alpha(ColCream, 0.85), 1.5)
+					drawOutlinedDiamond(dst, ax, ay-lift, 27, 14, nil, alpha(ColGold, 0.95), 1.8)
 				}
 			}
 
@@ -556,6 +561,39 @@ func solidArrowBetween(dst *ebiten.Image, x1, y1, x2, y2 float64, clr color.Colo
 	p.LineTo(float32(x2-ux*head-px), float32(y2-uy*head-py))
 	p.Close()
 	vg.FillPath(dst, &p, clr, true)
+}
+
+// drawOutlinedDiamond draws a dark under-stroke beneath the diamond frame so
+// bright tactical colors remain legible over light sand/stone tiles.
+func drawOutlinedDiamond(dst *ebiten.Image, cx, cy, halfW, halfH float64, fill, stroke color.Color, strokeW float32) {
+	if fill != nil {
+		drawDiamond(dst, cx, cy, halfW, halfH, fill, nil, 0)
+	}
+	if stroke == nil || strokeW <= 0 {
+		return
+	}
+	drawDiamond(dst, cx, cy, halfW, halfH, nil, alpha(ColDeepDark, 0.78), strokeW+1.8)
+	drawDiamond(dst, cx, cy, halfW, halfH, nil, stroke, strokeW)
+}
+
+// solidOutlinedArrowBetween draws a solid preview arrow with a dark backing
+// stroke so it stays readable on light ground.
+func solidOutlinedArrowBetween(dst *ebiten.Image, x1, y1, x2, y2 float64, clr color.Color, width, head float64) {
+	solidArrowBetween(dst, x1, y1, x2, y2, alpha(ColDeepDark, 0.84), width+2.2, head+2.0)
+	solidArrowBetween(dst, x1, y1, x2, y2, clr, width, head)
+}
+
+// dashedOutlinedArrowBetween draws a dashed preview arrow with a dark backing.
+func dashedOutlinedArrowBetween(dst *ebiten.Image, x1, y1, x2, y2 float64, clr color.Color, width, dash, gap, head float64) {
+	drawArrowBetween(dst, x1, y1, x2, y2, alpha(ColDeepDark, 0.84), width+2.2, dash, gap, head+2.0)
+	drawArrowBetween(dst, x1, y1, x2, y2, clr, width, dash, gap, head)
+}
+
+// dashedOutlinedLine keeps the original dashed-segment geometry (no start
+// shortening or endpoint clamping) and adds a dark backing stroke.
+func dashedOutlinedLine(dst *ebiten.Image, x1, y1, x2, y2 float64, clr color.Color, width, dash, gap, head float64) {
+	drawDashedLine(dst, x1, y1, x2, y2, dash, gap, width+2.2, alpha(ColDeepDark, 0.84), true, head+2.0)
+	drawDashedLine(dst, x1, y1, x2, y2, dash, gap, width, clr, true, head)
 }
 
 // intentLeapLanding returns the locked landing cell of a LeapPush intent. The
@@ -784,8 +822,8 @@ func drawPreview(dst *ebiten.Image, a *Assets, u BoardUI, pv PreviewOverlay) {
 		if p != nil {
 			x1, y1 := cellTopCenter(p.Pos.R, p.Pos.C, board[p.Pos.R][p.Pos.C])
 			x2, y2 := cellTopCenter(act.To.R, act.To.C, board[act.To.R][act.To.C])
-			solidArrowBetween(dst, x1, y1-12, x2, y2-12, ColCream, 2.4, 9)
-			drawDiamond(dst, x2, y2, 27, 14, alpha(ColCream, 0.10), ColCream, 2)
+			solidOutlinedArrowBetween(dst, x1, y1-12, x2, y2-12, colMoveLine, 2.6, 10)
+			drawOutlinedDiamond(dst, x2, y2, 27, 14, alpha(colMoveBlue, 0.26), colMoveLine, 2.2)
 			// Landing footprint marker.
 			if p.Kind == core.PieceRam && act.TargetID != 0 {
 				if t := pieceByID(act.TargetID); t != nil {
@@ -796,7 +834,7 @@ func drawPreview(dst *ebiten.Image, a *Assets, u BoardUI, pv PreviewOverlay) {
 					}
 					tx, ty := cellTopCenter(t.Pos.R, t.Pos.C, board[t.Pos.R][t.Pos.C])
 					ex, ey := arrowEnd(t.Pos, d, steps)
-					drawArrowBetween(dst, tx, ty, ex, ey, ColGold, 2.4, 5, 3, 9)
+					dashedOutlinedArrowBetween(dst, tx, ty, ex, ey, ColGold, 2.6, 5, 3, 10)
 				}
 			}
 		}
@@ -806,7 +844,7 @@ func drawPreview(dst *ebiten.Image, a *Assets, u BoardUI, pv PreviewOverlay) {
 		if p != nil && t != nil {
 			if act.WaveMode == core.WaveStrike {
 				x1, y1 := cellTopCenter(p.Pos.R, p.Pos.C, board[p.Pos.R][p.Pos.C])
-				drawDashedLine(dst, x1, y1-10, GridCenterX, GridCenterY-18, 6, 4, 2.2, alpha(ColAqua, 0.9), true, 9)
+				dashedOutlinedLine(dst, x1, y1-10, GridCenterX, GridCenterY-18, alpha(ColAqua, 0.9), 2.2, 6, 4, 9)
 			} else {
 				dir := dirVec(p.Pos, t.Pos)
 				if act.WaveMode == core.WavePull {
@@ -814,30 +852,30 @@ func drawPreview(dst *ebiten.Image, a *Assets, u BoardUI, pv PreviewOverlay) {
 				}
 				tx, ty := cellTopCenter(t.Pos.R, t.Pos.C, board[t.Pos.R][t.Pos.C])
 				ex, ey := arrowEnd(t.Pos, dir, 1)
-				drawArrowBetween(dst, tx, ty, ex, ey, ColGold, 2.4, 5, 3, 9)
-				drawDiamond(dst, tx, ty, 26, 13, alpha(ColGold, 0.14), alpha(ColGold, 0.9), 2)
+				dashedOutlinedArrowBetween(dst, tx, ty, ex, ey, ColGold, 2.6, 5, 3, 10)
+				drawOutlinedDiamond(dst, tx, ty, 26, 13, alpha(ColGold, 0.14), alpha(ColGold, 0.9), 2)
 			}
 		}
 	case core.ActionRaise:
 		x, y := cellTopCenter(act.To.R, act.To.C, board[act.To.R][act.To.C])
-		drawDiamond(dst, x, y, 27, 14, alpha(ColGreen, 0.24), ColCream, 2.2)
+		drawOutlinedDiamond(dst, x, y, 27, 14, alpha(ColGreen, 0.24), ColGreen, 2.2)
 		for _, ex := range act.Extras {
 			exx, exy := cellTopCenter(ex.R, ex.C, board[ex.R][ex.C])
-			drawDiamond(dst, exx, exy, 27, 14, alpha(ColGreen, 0.24), ColGreen, 2.2)
+			drawOutlinedDiamond(dst, exx, exy, 27, 14, alpha(ColGreen, 0.24), ColGreen, 2.2)
 		}
 	case core.ActionScrollRaise:
 		x, y := cellTopCenter(act.To.R, act.To.C, board[act.To.R][act.To.C])
-		drawDiamond(dst, x, y, 27, 14, alpha(ColAqua, 0.2), ColAqua, 2)
+		drawOutlinedDiamond(dst, x, y, 27, 14, alpha(ColAqua, 0.2), ColAqua, 2)
 	case core.ActionScrollSwap:
 		p1, p2 := pieceByID(act.PieceID), pieceByID(act.TargetID)
 		if p1 != nil && p2 != nil {
 			x1, y1 := cellTopCenter(p1.Pos.R, p1.Pos.C, board[p1.Pos.R][p1.Pos.C])
 			x2, y2 := cellTopCenter(p2.Pos.R, p2.Pos.C, board[p2.Pos.R][p2.Pos.C])
-			drawDashedLine(dst, x1, y1-8, x2, y2-8, 5, 3, 2.2, ColGold, true, 8)
+			dashedOutlinedLine(dst, x1, y1-8, x2, y2-8, ColGold, 2.2, 5, 3, 8)
 			// Second head toward p1.
-			drawDashedLine(dst, x2, y2-8, x1, y1-8, 5, 3, 2.2, ColGold, true, 8)
-			drawDiamond(dst, x1, y1, 27, 14, nil, ColGold, 2)
-			drawDiamond(dst, x2, y2, 27, 14, nil, ColGold, 2)
+			dashedOutlinedLine(dst, x2, y2-8, x1, y1-8, ColGold, 2.2, 5, 3, 8)
+			drawOutlinedDiamond(dst, x1, y1, 27, 14, nil, ColGold, 2)
+			drawOutlinedDiamond(dst, x2, y2, 27, 14, nil, ColGold, 2)
 		}
 	case core.ActionScrollQuake:
 		// Draw the selected line and a long directional arrow.
@@ -855,9 +893,9 @@ func drawPreview(dst *ebiten.Image, a *Assets, u BoardUI, pv PreviewOverlay) {
 			}
 			for c := 0; c < core.BoardSize; c++ {
 				x, y := cellTopCenter(row, c, board[row][c])
-				drawDiamond(dst, x, y, 26, 13, alpha(ColGold, 0.08), alpha(ColGold, 0.6), 1.5)
+				drawOutlinedDiamond(dst, x, y, 26, 13, alpha(ColGold, 0.12), alpha(ColGold, 0.9), 1.6)
 			}
-			drawArrowBetween(dst, sx, sy-8, ex, ey-8, ColGold, 2.4, 7, 4, 9)
+			dashedOutlinedArrowBetween(dst, sx, sy-8, ex, ey-8, ColGold, 2.6, 7, 4, 10)
 		} else if act.LineAxis == 1 && act.LineIndex >= 0 && act.LineIndex < core.BoardSize {
 			col := act.LineIndex
 			var sx, sy, ex, ey float64
@@ -872,9 +910,9 @@ func drawPreview(dst *ebiten.Image, a *Assets, u BoardUI, pv PreviewOverlay) {
 			}
 			for r := 0; r < core.BoardSize; r++ {
 				x, y := cellTopCenter(r, col, board[r][col])
-				drawDiamond(dst, x, y, 26, 13, alpha(ColGold, 0.08), alpha(ColGold, 0.6), 1.5)
+				drawOutlinedDiamond(dst, x, y, 26, 13, alpha(ColGold, 0.12), alpha(ColGold, 0.9), 1.6)
 			}
-			drawArrowBetween(dst, sx, sy-8, ex, ey-8, ColGold, 2.4, 7, 4, 9)
+			dashedOutlinedArrowBetween(dst, sx, sy-8, ex, ey-8, ColGold, 2.6, 7, 4, 10)
 		}
 	}
 

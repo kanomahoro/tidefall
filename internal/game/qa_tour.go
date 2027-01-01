@@ -401,7 +401,158 @@ func buildQASteps() []qaStep {
 		sc.loadLevel(5)
 		g.SetScene(sc)
 	})
+	// 29. Player move preview: blue candidate frames, gold hover frame and
+	// outlined move arrow over mixed land/high tiles.
+	add("", 4, func(t *qaTour, g *Game) { qaStartPreview(g, qaPreviewMoveState()) })
+	add("", 3, func(t *qaTour, g *Game) { qaClickCell(t, g, core.Pos{R: 4, C: 4}) })
+	add("29_battle_move_preview", 4, func(t *qaTour, g *Game) {
+		st := qaCurrentState(g)
+		if st == nil {
+			return
+		}
+		x, y := qaCell(4, 2, st.Board[4][2])
+		t.moveTo(x, y)
+	})
+	// 30. Ram push preview: gold outlined push arrow and victim target frame.
+	add("", 4, func(t *qaTour, g *Game) { qaStartPreview(g, qaPreviewPushState()) })
+	add("", 3, func(t *qaTour, g *Game) { qaClickCell(t, g, core.Pos{R: 1, C: 1}) })
+	add("", 3, func(t *qaTour, g *Game) { qaClickCell(t, g, core.Pos{R: 1, C: 2}) })
+	add("30_battle_push_preview", 4, func(t *qaTour, g *Game) {
+		st := qaCurrentState(g)
+		if st == nil {
+			return
+		}
+		x, y := qaCell(1, 3, st.Board[1][3])
+		t.moveTo(x, y)
+	})
+	// 31. Wave push preview: gold outlined push/pull arrow on the target.
+	add("", 4, func(t *qaTour, g *Game) { qaStartPreview(g, qaPreviewWaveState()) })
+	add("", 3, func(t *qaTour, g *Game) { qaClickCell(t, g, core.Pos{R: 4, C: 4}) })
+	add("", 3, func(t *qaTour, g *Game) { t.clickAt(594, qaRightButtonY(1)) }) // wave_skill
+	add("", 3, func(t *qaTour, g *Game) { qaClickCell(t, g, core.Pos{R: 4, C: 2}) })
+	add("31_battle_wave_push_preview", 4, func(t *qaTour, g *Game) {
+		t.moveTo(594, qaRightButtonY(0)) // wave_push
+	})
+	// 32. Wave strike preview: cyan dashed strike line with dark backing.
+	add("", 4, func(t *qaTour, g *Game) { qaStartPreview(g, qaPreviewWaveStrikeState()) })
+	add("", 3, func(t *qaTour, g *Game) { qaClickCell(t, g, core.Pos{R: 5, C: 3}) })
+	add("", 3, func(t *qaTour, g *Game) { t.clickAt(594, qaRightButtonY(1)) }) // wave_skill
+	add("", 3, func(t *qaTour, g *Game) { qaClickCell(t, g, core.Pos{R: 2, C: 3}) })
+	add("32_battle_wave_strike_preview", 4, func(t *qaTour, g *Game) {
+		t.moveTo(594, qaRightButtonY(0)) // wave_strike
+	})
+	// 33. Scroll swap preview: double gold outlined arrows and cell frames.
+	add("", 4, func(t *qaTour, g *Game) { qaStartPreview(g, qaPreviewScrollSwapState()) })
+	add("", 3, func(t *qaTour, g *Game) { t.clickAt(30, 288) }) // scroll slot 0
+	add("", 3, func(t *qaTour, g *Game) { qaClickCell(t, g, core.Pos{R: 4, C: 4}) })
+	add("33_battle_scroll_swap_preview", 4, func(t *qaTour, g *Game) {
+		st := qaCurrentState(g)
+		if st == nil {
+			return
+		}
+		x, y := qaCell(4, 2, st.Board[4][2])
+		t.moveTo(x, y)
+	})
+	// 34. Scroll quake preview: outlined row frames and directional arrow.
+	add("", 4, func(t *qaTour, g *Game) { qaStartPreview(g, qaPreviewScrollQuakeState()) })
+	add("", 3, func(t *qaTour, g *Game) { t.clickAt(30, 288) }) // scroll slot 0
+	add("34_battle_scroll_quake_preview", 4, func(t *qaTour, g *Game) {
+		t.moveTo(594, qaRightButtonY(0)) // quake_left
+	})
+	// 35. Scroll raise preview: cyan outlined target frame + candidate frames.
+	add("", 4, func(t *qaTour, g *Game) { qaStartPreview(g, qaPreviewScrollRaiseState()) })
+	add("", 3, func(t *qaTour, g *Game) { t.clickAt(30, 288) }) // scroll slot 0
+	add("35_battle_scroll_raise_preview", 4, func(t *qaTour, g *Game) {
+		st := qaCurrentState(g)
+		if st == nil {
+			return
+		}
+		x, y := qaCell(0, 0, st.Board[0][0])
+		t.moveTo(x, y)
+	})
 	return steps
+}
+
+func qaNewPreviewState(board [core.BoardSize][core.BoardSize]core.Terrain) core.BattleState {
+	s := core.NewBattleState()
+	s.Board = board
+	s.Round = 1
+	s.Hull, s.HullMax = 5, 5
+	s.ActionsLimit = 2
+	s.NextTideRound = 3
+	return s
+}
+
+func qaPreviewMoveState() core.BattleState {
+	s := qaNewPreviewState(baseIslandBoard())
+	s.AddPiece(core.Piece{Kind: core.PieceAnchor, Team: core.TeamPlayer, Pos: core.Pos{R: 5, C: 3}, Armor: 1, MaxArmor: 1})
+	s.AddPiece(core.Piece{Kind: core.PieceRam, Team: core.TeamPlayer, Pos: core.Pos{R: 4, C: 4}})
+	return s
+}
+
+func qaPreviewPushState() core.BattleState {
+	board := baseIslandBoard()
+	board[1][4] = core.Water
+	s := qaNewPreviewState(board)
+	s.AddPiece(core.Piece{Kind: core.PieceAnchor, Team: core.TeamPlayer, Pos: core.Pos{R: 4, C: 4}, Armor: 1, MaxArmor: 1})
+	s.AddPiece(core.Piece{Kind: core.PieceRam, Team: core.TeamPlayer, Pos: core.Pos{R: 1, C: 1}})
+	s.AddPiece(core.Piece{Kind: core.PieceCannon, Team: core.TeamEnemy, Pos: core.Pos{R: 1, C: 3}, HP: 1, MaxHP: 1})
+	return s
+}
+
+func qaPreviewWaveState() core.BattleState {
+	s := qaNewPreviewState(baseIslandBoard())
+	s.AddPiece(core.Piece{Kind: core.PieceAnchor, Team: core.TeamPlayer, Pos: core.Pos{R: 4, C: 5}, Armor: 1, MaxArmor: 1})
+	s.AddPiece(core.Piece{Kind: core.PieceWave, Team: core.TeamPlayer, Pos: core.Pos{R: 4, C: 4}})
+	s.AddPiece(core.Piece{Kind: core.PieceCannon, Team: core.TeamEnemy, Pos: core.Pos{R: 4, C: 2}, HP: 1, MaxHP: 1})
+	return s
+}
+
+func qaPreviewWaveStrikeState() core.BattleState {
+	s := qaNewPreviewState(baseIslandBoard())
+	s.AddPiece(core.Piece{Kind: core.PieceAnchor, Team: core.TeamPlayer, Pos: core.Pos{R: 4, C: 4}, Armor: 1, MaxArmor: 1})
+	s.AddPiece(core.Piece{Kind: core.PieceWave, Team: core.TeamPlayer, Pos: core.Pos{R: 5, C: 3}})
+	s.AddPiece(core.Piece{Kind: core.PieceVortex, Team: core.TeamEnemy, Pos: core.Pos{R: 2, C: 3}, HP: 4, MaxHP: 4, Fixed: true})
+	return s
+}
+
+func qaPreviewScrollSwapState() core.BattleState {
+	s := qaNewPreviewState(baseIslandBoard())
+	s.AddPiece(core.Piece{Kind: core.PieceAnchor, Team: core.TeamPlayer, Pos: core.Pos{R: 4, C: 4}, Armor: 1, MaxArmor: 1})
+	s.AddPiece(core.Piece{Kind: core.PieceRam, Team: core.TeamPlayer, Pos: core.Pos{R: 4, C: 2}})
+	s.Scrolls = []core.ScrollID{core.ScrollSwap}
+	return s
+}
+
+func qaPreviewScrollQuakeState() core.BattleState {
+	s := qaNewPreviewState(baseIslandBoard())
+	s.AddPiece(core.Piece{Kind: core.PieceAnchor, Team: core.TeamPlayer, Pos: core.Pos{R: 4, C: 4}, Armor: 1, MaxArmor: 1})
+	s.AddPiece(core.Piece{Kind: core.PieceRam, Team: core.TeamPlayer, Pos: core.Pos{R: 2, C: 1}})
+	s.AddPiece(core.Piece{Kind: core.PieceCannon, Team: core.TeamEnemy, Pos: core.Pos{R: 2, C: 4}, HP: 1, MaxHP: 1})
+	s.Scrolls = []core.ScrollID{core.ScrollQuake}
+	return s
+}
+
+func qaPreviewScrollRaiseState() core.BattleState {
+	s := qaNewPreviewState(baseIslandBoard())
+	s.AddPiece(core.Piece{Kind: core.PieceAnchor, Team: core.TeamPlayer, Pos: core.Pos{R: 4, C: 4}, Armor: 1, MaxArmor: 1})
+	s.Scrolls = []core.ScrollID{core.ScrollRaise}
+	return s
+}
+
+func qaStartPreview(g *Game, st core.BattleState) {
+	host := newSandboxHost(st)
+	host.panelMode = "tutorial"
+	host.allowEnd = true
+	host.allowScroll = len(st.Scrolls) > 0
+	host.headerFn = func(h *sandboxHost) string { return "操作预览\n玩家操作框与预览箭头对比度" }
+	host.leftHeader = "操作预览\n对比度"
+	sc := &tutorialScene{
+		g: g, level: 1, title: "操作预览", state: "playing", hover: -1, sel: 0,
+		onDone: func() {}, host: host,
+	}
+	sc.ctrl = newBattleController(g, host, false)
+	g.SetScene(sc)
 }
 
 func qaCurrentState(g *Game) *core.BattleState {
