@@ -166,6 +166,6 @@ internal/game/vg       仅 UI 层使用的矢量 float 包装（不要引入 cor
 
 - 棋盘保持逐格画家顺序：地块 → 该格地面高亮/悬停/投影 → 该格棋子 → 顶层 `▲`/意图/预览，不要把所有棋子和地块拆成两趟，否则前排 `High` 会失去对后排棋子的遮挡。
 - 棋子绘制尺寸与脚底基线集中由 `pieceRenderSize` / `pieceCenterOffsetY` 提供；调尺寸时必须同时检查投影、护盾/精英角标、Boss HUD 与意图徽章锚点。
-- 棋盘反馈分层：涨潮预警用青蓝框/水波（`drawTideWarningOverlay`），敌方攻击用红橙意图线与箭头；已行动棋子始终带脚边标记，`ResetTokens` 可用时改金色 `+`。玩家操作层（候选格、悬停框、移动/推挤/水流/卷轴预览）统一加 `ColDeepDark` 暗色衬底，使用 `drawOutlinedDiamond` / `solidOutlinedArrowBetween` / `dashedOutlinedArrowBetween` / `dashedOutlinedLine`；`HlMove` 为亮蓝、悬停框为金色。
+- 棋盘反馈分层：涨潮预警用带暗衬底的青蓝框/水波（`drawTideWarningOverlay`），敌方攻击用红橙意图线与箭头（目标框同样带随 `lineAlpha` 缩放的暗衬底）；已行动棋子始终带脚边标记，`ResetTokens` 可用时改金色 `+`。玩家操作层（候选格、悬停框、移动/推挤/水流/卷轴预览）统一加 `ColDeepDark` 暗色衬底，使用 `drawOutlinedDiamond` / `drawOutlinedDiamondA` / `solidOutlinedArrowBetween` / `dashedOutlinedArrowBetween` / `dashedOutlinedLine`；`HlMove` 为亮蓝、悬停框为金色。禁用按钮与次要提示不要用 `ColDim` 正文，改用 `alpha(ColMuted, 0.8+)`。
 - 新手教程按 `tutorialDefs` 驱动（当前 5 关），关卡数一律用 `len(tutorialDefs)`；第 5 关带卷轴，`host.allowScroll = len(state.Scrolls) > 0` 且简单左栏必须渲染真实卷轴槽，不能只开输入判定。
 - 战斗顶部说明条只容纳 2 行 tooltip；`pieceDisplayDesc`、按钮提示与教程顶栏文案改动后跑 `TestPieceDescriptionsFitTooltip`、`TestTutorialHeadersFitTopStrip` 与 `TestRightPanelCopyFits`。

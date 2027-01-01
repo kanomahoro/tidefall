@@ -112,8 +112,8 @@ func drawButton(a *Assets, dst *ebiten.Image, r Rect, label string, style Button
 	}
 	if !enabled {
 		fill = alpha(ColDeepDark, 0.65)
-		border = alpha(ColDim, 0.45)
-		textCol = alpha(ColDim, 0.8)
+		border = alpha(ColDim, 0.6)
+		textCol = alpha(ColMuted, 0.85)
 	}
 	vg.FillRect(dst, float32(r.X), float32(r.Y), float32(r.W), float32(r.H), fill, false)
 	// Top highlight and bottom shade give buttons a tactile pixel bevel.

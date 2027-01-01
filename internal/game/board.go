@@ -237,13 +237,14 @@ func highlightStyle(kind HighlightKind) (fill, stroke color.NRGBA) {
 // a small vector wave mark. Enemy attacks stay in the red/orange arrow channel.
 func drawTideWarningOverlay(dst *ebiten.Image, ax, ay, lift float64, r, c int, t float64) {
 	p := 0.65 + 0.35*math.Sin(t*5+float64(r+c))
-	drawDiamond(dst, ax, ay-lift, 29, 15, alpha(ColAqua, float32(0.10+0.09*p)), alpha(ColAqua, float32(0.62+0.33*p)), 2)
+	drawOutlinedDiamond(dst, ax, ay-lift, 29, 15, alpha(ColAqua, float32(0.10+0.09*p)), alpha(ColAqua, float32(0.62+0.33*p)), 2)
 	clr := alpha(ColAqua, float32(0.72+0.24*p))
 	y := ay - lift + 8
 	var wave vector.Path
 	wave.MoveTo(float32(ax-9), float32(y))
 	wave.QuadTo(float32(ax-4.5), float32(y-3.5), float32(ax), float32(y))
 	wave.QuadTo(float32(ax+4.5), float32(y+3.5), float32(ax+9), float32(y))
+	vg.StrokePath(dst, &wave, 3.4, alpha(ColDeepDark, 0.72), true)
 	vg.StrokePath(dst, &wave, 1.8, clr, true)
 }
 
@@ -369,14 +370,14 @@ func (BoardRenderer) Draw(dst *ebiten.Image, a *Assets, u BoardUI) {
 				}
 				if v.p.ID == u.SelectedID {
 					pulse := 0.7 + 0.3*math.Sin(u.Time*6)
-					drawDiamond(dst, x, yBase-vLift+2, 25, 12, alpha(ColGold, float32(0.16*pulse)), alpha(ColGold, float32(0.9*pulse)), 2)
+					drawOutlinedDiamondA(dst, x, yBase-vLift+2, 25, 12, alpha(ColGold, float32(0.16*pulse)), alpha(ColGold, float32(0.9*pulse)), 2, float32(0.45*pulse))
 				}
 				if v.p.Team == core.TeamPlayer && v.p.Armor > 0 {
 					vg.StrokeCircle(dst, float32(x), float32(yBase-vLift+3), 14, 2.2, alpha(ColGold, 0.9*float32(v.alpha)), true)
 				}
 				if v.p.ID == u.TargetID && u.TargetID != 0 {
 					pulse := 0.7 + 0.3*math.Sin(u.Time*6)
-					drawDiamond(dst, x, yBase-vLift, 29, 15, alpha(ColGold, float32(0.10+0.10*pulse)), alpha(ColGold, float32(0.75+0.25*pulse)), 2.2)
+					drawOutlinedDiamondA(dst, x, yBase-vLift, 29, 15, alpha(ColGold, float32(0.10+0.10*pulse)), alpha(ColGold, float32(0.75+0.25*pulse)), 2.2, 0.65)
 				}
 			}
 
@@ -566,13 +567,21 @@ func solidArrowBetween(dst *ebiten.Image, x1, y1, x2, y2 float64, clr color.Colo
 // drawOutlinedDiamond draws a dark under-stroke beneath the diamond frame so
 // bright tactical colors remain legible over light sand/stone tiles.
 func drawOutlinedDiamond(dst *ebiten.Image, cx, cy, halfW, halfH float64, fill, stroke color.Color, strokeW float32) {
+	drawOutlinedDiamondA(dst, cx, cy, halfW, halfH, fill, stroke, strokeW, 0.78)
+}
+
+// drawOutlinedDiamondA is drawOutlinedDiamond with a caller-controlled dark
+// under-stroke alpha so dimmed telegraphs keep proportional emphasis.
+func drawOutlinedDiamondA(dst *ebiten.Image, cx, cy, halfW, halfH float64, fill, stroke color.Color, strokeW, darkA float32) {
 	if fill != nil {
 		drawDiamond(dst, cx, cy, halfW, halfH, fill, nil, 0)
 	}
 	if stroke == nil || strokeW <= 0 {
 		return
 	}
-	drawDiamond(dst, cx, cy, halfW, halfH, nil, alpha(ColDeepDark, 0.78), strokeW+1.8)
+	if darkA > 0 {
+		drawDiamond(dst, cx, cy, halfW, halfH, nil, alpha(ColDeepDark, darkA), strokeW+1.8)
+	}
 	drawDiamond(dst, cx, cy, halfW, halfH, nil, stroke, strokeW)
 }
 
@@ -676,33 +685,34 @@ func drawIntents(dst *ebiten.Image, a *Assets, u BoardUI) {
 		if !valid {
 			// Invalid intents always mark their locked origin cell, never a HUD
 			// badge or the floating sprite center.
-			drawDiamond(dst, ox, oy, 22, 11, nil, alpha(ColDim, 0.7), 2)
+			drawOutlinedDiamondA(dst, ox, oy, 22, 11, nil, alpha(ColDim, 0.9), 2, 0.45)
 			a.DrawTextShadowed(dst, "×", ox, oy-6, 12, ColCream, 1)
 			continue
 		}
 		la := float32(lineAlpha)
+		darkA := 0.72 * la
 		switch in.Kind {
 		case core.IntentPush:
 			tx, ty := cellTopCenter(in.Target.R, in.Target.C, u.Board[in.Target.R][in.Target.C])
-			drawDiamond(dst, tx, ty, 25, 12.5, alpha(ColWarn, float32(0.14*pulse+0.08)*la), alpha(ColEnemy, 0.9*la), 1.8)
+			drawOutlinedDiamondA(dst, tx, ty, 25, 12.5, alpha(ColWarn, float32(0.14*pulse+0.08)*la), alpha(ColEnemy, 0.9*la), 1.8, darkA)
 			ex, ey := tx+float64(in.Dir.C-in.Dir.R)*StepX*float64(max(1, in.Amount)), ty+float64(in.Dir.R+in.Dir.C)*StepY*float64(max(1, in.Amount))
 			drawIntentArrow(dst, tx, ty, ex, ey, clr, 2.4, 5, 3, 10, lineAlpha)
 		case core.IntentMovePush:
 			px, py := cellTopCenter(in.Origin.R, in.Origin.C, u.Board[in.Origin.R][in.Origin.C])
 			for _, step := range in.Path {
 				sx, sy := cellTopCenter(step.R, step.C, u.Board[step.R][step.C])
-				drawDiamond(dst, sx, sy, 24, 12, alpha(ColEnemy, 0.07*la), alpha(ColEnemy, 0.55*la), 1.2)
+				drawOutlinedDiamondA(dst, sx, sy, 24, 12, alpha(ColEnemy, 0.07*la), alpha(ColEnemy, 0.55*la), 1.2, darkA)
 				drawIntentArrow(dst, px, py, sx, sy, clr, 1.8, 4, 3, 7, lineAlpha)
 				px, py = sx, sy
 			}
 			if in.Note == "move" {
 				if len(in.Path) > 0 {
 					sx, sy := cellTopCenter(in.Path[len(in.Path)-1].R, in.Path[len(in.Path)-1].C, u.Board[in.Path[len(in.Path)-1].R][in.Path[len(in.Path)-1].C])
-					drawDiamond(dst, sx, sy, 26, 13, alpha(ColWarn, float32(0.12+0.08*pulse)*la), alpha(ColEnemy, 0.85*la), 1.8)
+					drawOutlinedDiamondA(dst, sx, sy, 26, 13, alpha(ColWarn, float32(0.12+0.08*pulse)*la), alpha(ColEnemy, 0.85*la), 1.8, darkA)
 				}
 			} else {
 				tx, ty := cellTopCenter(in.Target.R, in.Target.C, u.Board[in.Target.R][in.Target.C])
-				drawDiamond(dst, tx, ty, 25, 12.5, alpha(ColWarn, float32(0.14*pulse+0.08)*la), alpha(ColEnemy, 0.9*la), 1.8)
+				drawOutlinedDiamondA(dst, tx, ty, 25, 12.5, alpha(ColWarn, float32(0.14*pulse+0.08)*la), alpha(ColEnemy, 0.9*la), 1.8, darkA)
 				ex, ey := tx+float64(in.Dir.C-in.Dir.R)*StepX*float64(max(1, in.Amount)), ty+float64(in.Dir.R+in.Dir.C)*StepY*float64(max(1, in.Amount))
 				drawIntentArrow(dst, tx, ty, ex, ey, clr, 2.4, 5, 3, 10, lineAlpha)
 			}
@@ -710,10 +720,10 @@ func drawIntents(dst *ebiten.Image, a *Assets, u BoardUI) {
 			if lp, ok := intentLeapLanding(in); ok {
 				lx, ly := cellTopCenter(lp.R, lp.C, u.Board[lp.R][lp.C])
 				drawIntentLeapArc(dst, ox, oy, lx, ly, clr, lineAlpha)
-				drawDiamond(dst, lx, ly, 25, 12.5, alpha(ColEnemy, 0.15*la), alpha(ColEnemy, 0.9*la), 1.8)
+				drawOutlinedDiamondA(dst, lx, ly, 25, 12.5, alpha(ColEnemy, 0.15*la), alpha(ColEnemy, 0.9*la), 1.8, darkA)
 				if in.Note != "move" {
 					tx, ty := cellTopCenter(in.Target.R, in.Target.C, u.Board[in.Target.R][in.Target.C])
-					drawDiamond(dst, tx, ty, 25, 12.5, alpha(ColWarn, float32(0.14*pulse+0.08)*la), alpha(ColEnemy, 0.9*la), 1.8)
+					drawOutlinedDiamondA(dst, tx, ty, 25, 12.5, alpha(ColWarn, float32(0.14*pulse+0.08)*la), alpha(ColEnemy, 0.9*la), 1.8, darkA)
 					ex, ey := tx+float64(in.Dir.C-in.Dir.R)*StepX*float64(max(1, in.Amount)), ty+float64(in.Dir.R+in.Dir.C)*StepY*float64(max(1, in.Amount))
 					drawIntentArrow(dst, tx, ty, ex, ey, clr, 2.4, 5, 3, 10, lineAlpha)
 				}
@@ -727,7 +737,7 @@ func drawIntents(dst *ebiten.Image, a *Assets, u BoardUI) {
 			var sx1, sy1, sx2, sy2 float64
 			for c := 0; c < core.BoardSize; c++ {
 				x, y := cellTopCenter(row, c, u.Board[row][c])
-				drawDiamond(dst, x, y, 27, 14, alpha(ColWarn, float32(0.08+0.06*pulse)*la), alpha(ColEnemy, 0.5*la), 1.3)
+				drawOutlinedDiamondA(dst, x, y, 27, 14, alpha(ColWarn, float32(0.08+0.06*pulse)*la), alpha(ColEnemy, 0.5*la), 1.3, darkA)
 			}
 			if in.Dir.C > 0 {
 				sx1, sy1 = cellTopCenter(row, 0, u.Board[row][0])
@@ -745,7 +755,7 @@ func drawIntents(dst *ebiten.Image, a *Assets, u BoardUI) {
 					continue
 				}
 				x, y := cellTopCenter(cpos.R, cpos.C, u.Board[cpos.R][cpos.C])
-				drawDiamond(dst, x, y, 26, 13, alpha(ColWarn, float32(0.18+0.12*pulse)*la), alpha(ColEnemy, 0.9*la), 2)
+				drawOutlinedDiamondA(dst, x, y, 26, 13, alpha(ColWarn, float32(0.18+0.12*pulse)*la), alpha(ColEnemy, 0.9*la), 2, darkA)
 				// Starburst marker.
 				for k := 0; k < 4; k++ {
 					ang := float64(k)*math.Pi/4 + 0.2
@@ -774,7 +784,7 @@ func drawIntents(dst *ebiten.Image, a *Assets, u BoardUI) {
 			vector.StrokeCircle(dst, float32(sx+21), float32(sy-24), 8, 1.2, alpha(ColCream, ss), true)
 			a.DrawText(dst, "召", sx+21, sy-30.5, 12, alpha(ColDeepDark, ss), 1)
 			a.DrawTextShadowed(dst, "召唤炮手", sx, sy-46, 12, alpha(ColGold, float32(lineAlpha)), 1)
-			drawDiamond(dst, GridCenterX, GridCenterY+58, 34, 17, nil, alpha(ColGold, float32(0.75*lineAlpha)), 2)
+			drawOutlinedDiamondA(dst, GridCenterX, GridCenterY+58, 34, 17, nil, alpha(ColGold, float32(0.75*lineAlpha)), 2, float32(0.6*lineAlpha))
 		}
 	}
 }

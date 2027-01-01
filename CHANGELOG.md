@@ -41,6 +41,7 @@
 - 棋盘可读性升级：棋子使用脚底椭圆投影与更小的 38px 普通/48px Boss 贴图（跃迁/潮行者单独校准脚底基线），高亮与悬停框移入逐格地面层、保留高台遮挡；敌方意图线全部加暗色衬底，悬停持有意图的敌人时其余意图线压暗；涨潮预警改为蓝青框+水波标记并改用普通地面底图，敌方攻击保持红橙框与箭头；失效意图的灰菱形和 `×` 固定在原格顶面；已行动棋子在脚边加灰勾，存在行动重置 token 时改为金色 `+` 标记。
 - 战斗文案与提示：四枚棋子描述统一说明行动消耗、每子限动与离开起点坍塌；按钮补 `(1)` 消耗，推远/拉近/直击/不推挤/移动/筑高/水流在悬停时由顶部说明条解释；左栏标题统一为“潮汐术卷轴”，右栏空闲提示按行动状态动态切换（空闲/可再动/无棋可动/用尽/可用卷轴），教程右栏补 `1-4 选子` 并去掉与左栏重复的提示、每日右栏只保留目标规则。
 - 玩家操作框与预览箭头对比度：新增 `drawOutlinedDiamond`、`solidOutlinedArrowBetween`、`dashedOutlinedArrowBetween`、`dashedOutlinedLine` 与 `colMoveBlue #1E6FE0` / `colMoveLine #4CA3FF`；`HlMove`、移动箭头/落点框改亮蓝 + `ColDeepDark` 双层描边；悬停框改为金色 `ColGold` + `ColDeepDark` 底；筑高、目标、卷轴、撞角推挤、汐师水流直击/推拉、换位漩涡与海震卷轴预览全部增加暗色衬底；`RaiseFirst`/筑高主格与额外格统一描边菱形。QA 巡检追加 29–35 号 7 张操作预览截图（QA 专用沙盒场景，不影响正常流程）。
+- 实机图全场景二次可读性复核：禁用按钮文字由 `ColDim` 提亮为 `alpha(ColMuted, 0.85)`；战斗左栏“尚无遗物”、底栏操作提示、空卷轴槽 `+`、每日/教程辅助提示及不可用服务卡文案提亮；涨潮预警青蓝框与水波增加 `ColDeepDark` 衬底；敌方意图目标框/整行扫掠/砸击/召唤/失效标记及每日标星目标统一走暗色衬底菱形（暗底透明度随 `lineAlpha` 缩放以保留悬停聚焦压暗）；选中棋子金色脉冲框也补暗边。
 
 ### Removed
 
@@ -92,6 +93,7 @@
 
 ### Verification
 
+- 2027-01-01 全场景可读性复核：`go test -count=1 ./...`、`go test -race -count=1 ./internal/game/...`、`go vet ./...` 通过；`bash scripts/qa_tour.sh /tmp/opencode/qa-color` 产出 35 张 PNG 并目视检查 01–35 全量截图（重点 05/13/14/16/19/20/24/28/32）；`bash scripts/build.sh` 生成 `dist/tidefall.exe`（28,757,504 字节）与 `dist/tidefall-linux-amd64`（28,004,615 字节）。
 - 2027-01-01 文档整理与全量复验：`go test -count=1 ./...`、`go test -race -count=1 ./...`、`go vet ./...` 全部通过（99 个 Test 函数）；确认外部修复清单已移除且仓库内无残留引用。
 - 2027-01-01 玩家操作框与预览箭头对比度修复：`go test -count=1 ./...`（99 个 Test 函数，新增 `TestPlayerPreviewColorsContrastWithDarkBacking`）、`go test -race -count=1 ./internal/game/...` 与 `go vet ./...` 全绿；`bash scripts/qa_tour.sh /tmp/opencode/qa-contrast` 产出 35 张 PNG 并目视核对 05/06 及 29–35 中候选框、悬停金框、移动/推挤/水流/卷轴箭头与落点框的暗色衬底；`bash scripts/build.sh` 生成 `dist/tidefall.exe`（28,756,480 字节）与 `dist/tidefall-linux-amd64`（28,000,519 字节）。
 - 2027-01-01 棋盘可读性/操作提示/5 关教程优化：`go test -count=1 ./...`（98 个 Test 函数）与 `go test -race -count=1 ./...` 全绿；`go vet ./...` 无告警；`TestRightPanelCopyFits`、`TestBattlePanelCopyFits`、`TestPieceDescriptionsFitTooltip`、`TestModeButtonTooltipFits`、`TestTutorialHeadersFitTopStrip` 覆盖新增文案宽度；`bash scripts/qa_tour.sh` 产出 28 张截图（新增 `28_tutorial_scroll.png`），目视确认脚底投影、意图双层描边、地面高亮、蓝框潮汐与红框敌袭区分、动态右栏提示与教程第 5 关卷轴槽；`bash scripts/build.sh` 重新生成 `dist/tidefall.exe`（28,727,808 字节）与 `dist/tidefall-linux-amd64`（27,971,847 字节）。

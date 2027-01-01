@@ -1788,7 +1788,7 @@ func (c *battleController) drawLeftPanel(dst *ebiten.Image, st *core.BattleState
 	a.DrawText(dst, "遗物", 10, 150, 12, ColMuted, 0)
 	a.DrawText(dst, fmt.Sprintf("%d", len(st.Relics)), 138, 150, 12, ColMuted, 2)
 	if len(st.Relics) == 0 {
-		a.DrawText(dst, "尚无遗物", 10, 180, 12, alpha(ColDim, 0.9), 0)
+		a.DrawText(dst, "尚无遗物", 10, 180, 12, alpha(ColMuted, 0.8), 0)
 	}
 	shown := len(st.Relics)
 	if shown > 12 {
@@ -1818,7 +1818,7 @@ func (c *battleController) drawLeftPanel(dst *ebiten.Image, st *core.BattleState
 	} else {
 		a.DrawText(dst, "残局不携带卷轴/遗物", 10, 272, 12, alpha(ColMuted, 0.75), 0)
 	}
-	a.DrawText(dst, "1-4 选子 · 悬停预览", 10, 332, 12, alpha(ColDim, 0.95), 0)
+	a.DrawText(dst, "1-4 选子 · 悬停预览", 10, 332, 12, alpha(ColMuted, 0.8), 0)
 }
 
 // drawScrollSlotRow renders the two shared scroll slots and their hover/active
@@ -1841,8 +1841,8 @@ func (c *battleController) drawScrollSlotRow(dst *ebiten.Image, a *Assets, st *c
 			drawPanelSoft(dst, r, fill, border)
 			a.DrawAsset(dst, d.Icon, r.X+r.W/2, r.Y+r.H/2, 32)
 		} else {
-			drawPanelSoft(dst, r, alpha(ColPanel, 0.4), alpha(ColDim, 0.4))
-			a.DrawText(dst, "+", r.X+r.W/2, r.Y+9, 12, alpha(ColDim, 0.85), 1)
+			drawPanelSoft(dst, r, alpha(ColPanel, 0.4), alpha(ColDim, 0.55))
+			a.DrawText(dst, "+", r.X+r.W/2, r.Y+9, 12, alpha(ColMuted, 0.7), 1)
 		}
 	}
 }
@@ -1899,8 +1899,8 @@ func (c *battleController) drawSimpleLeftPanel(dst *ebiten.Image, st *core.Battl
 			col = ColGreen
 		}
 		a.DrawText(dst, status, 74, 238, 12, col, 1)
-		a.DrawText(dst, "历史日期 ←/→", 74, 262, 12, alpha(ColMuted, 0.75), 1)
-		a.DrawText(dst, "标星目标落水即通关", 74, 282, 12, alpha(ColMuted, 0.7), 1)
+		a.DrawText(dst, "历史日期 ←/→", 74, 262, 12, alpha(ColMuted, 0.85), 1)
+		a.DrawText(dst, "标星目标落水即通关", 74, 282, 12, alpha(ColMuted, 0.85), 1)
 		return
 	}
 	// Tutorial target card: level header plus a one-line nudge (full hint is
@@ -1926,7 +1926,7 @@ func (c *battleController) drawSimpleLeftPanel(dst *ebiten.Image, st *core.Battl
 		c.drawScrollSlotRow(dst, a, st)
 		a.DrawText(dst, "点卷轴施放，不占行动", 10, 311, 12, alpha(ColMuted, 0.9), 0)
 	}
-	a.DrawText(dst, "Z 撤销 · Esc 退出", 10, 332, 12, alpha(ColDim, 0.95), 0)
+	a.DrawText(dst, "Z 撤销 · Esc 退出", 10, 332, 12, alpha(ColMuted, 0.8), 0)
 }
 
 func (c *battleController) drawRightPanel(dst *ebiten.Image, st *core.BattleState) {

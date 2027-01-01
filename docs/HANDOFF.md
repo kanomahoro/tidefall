@@ -8,14 +8,14 @@
 - 工具链：Go `1.27.5`、Ebitengine `v2.10.7`、`golang.org/x/image v0.49.0`；发布构建 `CGO_ENABLED=0`。
 - M1–M4 已全部落地：规则内核与内容系统、三幕 Run 与三 Boss、每日残局、五关教程、UI/动画/音频、存读档、QA 巡检与双平台单文件产物。
 - 规模与验证：**99 个 Test 函数**全绿；`scripts/qa_tour.sh` 产出 **35 张** QA 截图（`docs/screenshots/`）。
-- 当前 `dist/` 产物：`tidefall.exe`（Windows amd64，28,756,480 B，含图标 + PerMonitorV2 清单 + `.rsrc`）与 `tidefall-linux-amd64`（28,000,519 B）。
+- 当前 `dist/` 产物：`tidefall.exe`（Windows amd64，28,757,504 B，含图标 + PerMonitorV2 清单 + `.rsrc`）与 `tidefall-linux-amd64`（28,004,615 B）。
 
 ## 2. 最近验证（2027-01-01）
 
 - 全量测试：`go test -count=1 ./...`、`go test -race -count=1 ./...`、`go vet ./...` 全部通过。
 - 对比度与预览：玩家候选格改亮蓝双层描边、悬停框改金色双层描边、全部玩家预览箭头/落点框增加 `ColDeepDark` 衬底；新增 `TestPlayerPreviewColorsContrastWithDarkBacking`。
-- QA 巡检：`bash scripts/qa_tour.sh /tmp/opencode/qa-contrast` `exit=0`，产出 35 张 PNG（新增 29–35 号移动/推挤/水流/换位/海震/抬升预览）；已目视核对并整批覆盖 `docs/screenshots/`。
-- 构建：`bash scripts/build.sh` 成功生成上述双平台产物。
+- 全场景实机图复核：禁用按钮/次要提示提亮，涨潮预警与敌方意图目标框统一加暗色衬底（保留悬停聚焦压暗）；QA `bash scripts/qa_tour.sh /tmp/opencode/qa-color` `exit=0` 产出 35 张 PNG，已全量目视并覆盖 `docs/screenshots/`。
+- 构建：`bash scripts/build.sh` 成功生成上述双平台产物（`go test -count=1 ./...`、`-race ./internal/game/...`、`go vet ./...` 通过）。
 - 历史修复与逐项验证细节见 `CHANGELOG.md`；已知边界见第 6 节。
 
 ## 3. 目录导览：改什么去哪里

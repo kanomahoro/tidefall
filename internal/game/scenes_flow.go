@@ -828,7 +828,7 @@ func (s *serviceScene) Draw(g *Game, dst *ebiten.Image) {
 		a.DrawAssetAlpha(dst, opt.Icon, rr.X+rr.W/2, rr.Y+52, 56, 1, 0, iconAlpha)
 		titleCol := ColGold
 		if !opt.Enabled {
-			titleCol = ColDim
+			titleCol = alpha(ColMuted, 0.8)
 		}
 		titleLines := a.WrapText(opt.Title, 12, rr.W-24)
 		if len(titleLines) > 2 {
@@ -839,7 +839,7 @@ func (s *serviceScene) Draw(g *Game, dst *ebiten.Image) {
 		}
 		descCol := ColCream
 		if !opt.Enabled {
-			descCol = alpha(ColMuted, 0.7)
+			descCol = alpha(ColMuted, 0.8)
 		}
 		descY := rr.Y + 86 + float64(len(titleLines))*16 + 8
 		a.DrawParagraph(dst, opt.Desc, rr.X+14, descY, rr.W-28, 12, 15, descCol)
@@ -849,7 +849,7 @@ func (s *serviceScene) Draw(g *Game, dst *ebiten.Image) {
 		}
 		hintCol := ColAqua
 		if !opt.Enabled {
-			hintCol = ColDim
+			hintCol = alpha(ColMuted, 0.8)
 		}
 		a.DrawText(dst, hint, rr.X+rr.W/2, rr.Y+rr.H-25, 12, hintCol, 1)
 	}
