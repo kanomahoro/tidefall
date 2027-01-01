@@ -156,6 +156,125 @@ func TestVortexPullsOnEvenRoundsOnly(t *testing.T) {
 	}
 }
 
+func TestReefHornRamDrownFeedsVortex(t *testing.T) {
+	cases := []struct {
+		name       string
+		kind       core.PieceKind
+		withHorn   bool
+		ramStart   core.Pos
+		ramTo      core.Pos
+		victimPos  core.Pos
+		centerPush bool
+		wantBossHP int
+	}{
+		{
+			name: "Reef Horn cannon pushed into ordinary water feeds",
+			kind: core.PieceCannon, withHorn: true,
+			ramStart: core.Pos{R: 4, C: 0}, ramTo: core.Pos{R: 3, C: 0}, victimPos: core.Pos{R: 2, C: 0},
+			wantBossHP: 3,
+		},
+		{
+			name: "without Reef Horn same push does not feed",
+			kind: core.PieceCannon, withHorn: false,
+			ramStart: core.Pos{R: 4, C: 0}, ramTo: core.Pos{R: 3, C: 0}, victimPos: core.Pos{R: 2, C: 0},
+			wantBossHP: 4,
+		},
+		{
+			name: "Reef Horn mine pushed into ordinary water feeds without exploding",
+			kind: core.PieceSeaMine, withHorn: true,
+			ramStart: core.Pos{R: 4, C: 0}, ramTo: core.Pos{R: 3, C: 0}, victimPos: core.Pos{R: 2, C: 0},
+			wantBossHP: 3,
+		},
+		{
+			name: "Reef Horn center push still feeds exactly once",
+			kind: core.PieceCannon, withHorn: true,
+			ramStart: core.Pos{R: 3, C: 5}, ramTo: core.Pos{R: 2, C: 5}, victimPos: core.Pos{R: 2, C: 4},
+			centerPush: true, wantBossHP: 3,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			s := newEnemyTestState()
+			for r := 2; r <= 3; r++ {
+				for c := 2; c <= 3; c++ {
+					s.Board[r][c] = core.Water
+				}
+			}
+			if !tc.centerPush {
+				s.Board[1][0] = core.Water
+			}
+			if tc.withHorn {
+				s.Relics = []core.RelicID{core.RelicReefHorn}
+			}
+			s.AddPiece(core.Piece{Kind: core.PieceAnchor, Team: core.TeamPlayer, Pos: core.Pos{R: 4, C: 5}, Armor: 1, MaxArmor: 1})
+			ram := s.AddPiece(core.Piece{Kind: core.PieceRam, Team: core.TeamPlayer, Pos: tc.ramStart})
+			victim := s.AddPiece(core.Piece{Kind: tc.kind, Pos: tc.victimPos, HP: 1, MaxHP: 1})
+			vortex := s.AddPiece(core.Piece{Kind: core.PieceVortex, Team: core.TeamEnemy, Pos: core.Pos{R: 2, C: 3}, Fixed: true, HP: 4, MaxHP: 4})
+			s.Hull = 5
+			s.HullMax = 5
+			r := core.Rules{}
+			Install(&r, Config{Encounter: "vortex-reef-horn-test"})
+			ns, evs, err := core.Apply(s, core.Action{
+				Type: core.ActionMove, PieceID: ram, To: tc.ramTo, TargetID: victim,
+			}, r)
+			if err != nil {
+				t.Fatalf("Ram push: %v (actions=%+v)", err, core.LegalActions(&s, r))
+			}
+			if ns.PieceByID(victim).Alive {
+				t.Fatal("victim should drown after being pushed into water")
+			}
+			if got := ns.PieceByID(vortex).HP; got != tc.wantBossHP {
+				t.Fatalf("Vortex HP = %d, want %d (events=%+v)", got, tc.wantBossHP, evs)
+			}
+			mineExploded := false
+			for _, ev := range evs {
+				if ev.Type == core.EvtMineExploded {
+					mineExploded = true
+				}
+			}
+			if mineExploded {
+				t.Fatalf("a mine swallowed by the Vortex must not also explode: %+v", evs)
+			}
+		})
+	}
+}
+
+func TestReefHornAnyDrownFeedsVortex(t *testing.T) {
+	s := newEnemyTestState()
+	for r := 2; r <= 3; r++ {
+		for c := 2; c <= 3; c++ {
+			s.Board[r][c] = core.Water
+		}
+	}
+	s.Board[2][0] = core.Water
+	s.Relics = []core.RelicID{core.RelicReefHorn}
+	s.Scrolls = []core.ScrollID{core.ScrollQuake}
+	s.AddPiece(core.Piece{Kind: core.PieceAnchor, Team: core.TeamPlayer, Pos: core.Pos{R: 4, C: 5}, Armor: 1, MaxArmor: 1})
+	mine := s.AddPiece(core.Piece{Kind: core.PieceSeaMine, Pos: core.Pos{R: 2, C: 1}})
+	vortex := s.AddPiece(core.Piece{Kind: core.PieceVortex, Team: core.TeamEnemy, Pos: core.Pos{R: 2, C: 3}, Fixed: true, HP: 4, MaxHP: 4})
+	s.Hull = 5
+	s.HullMax = 5
+	r := core.Rules{}
+	Install(&r, Config{Encounter: "vortex-reef-horn-quake-test"})
+	ns, evs, err := core.Apply(s, core.Action{
+		Type: core.ActionScrollQuake, LineAxis: 0, LineIndex: 2, Dir: core.DirLeft,
+	}, r)
+	if err != nil {
+		t.Fatalf("Quake: %v", err)
+	}
+	if ns.PieceByID(mine).Alive {
+		t.Fatal("mine pushed into ordinary water should drown")
+	}
+	if got := ns.PieceByID(vortex).HP; got != 3 {
+		t.Fatalf("Vortex HP = %d, want 3 (events=%+v)", got, evs)
+	}
+	for _, ev := range evs {
+		if ev.Type == core.EvtMineExploded {
+			t.Fatalf("a mine swallowed by the Vortex must not also explode: %+v", evs)
+		}
+	}
+}
+
 func TestCrabMovesOneStepThenShoves(t *testing.T) {
 	s := newEnemyTestState()
 	s.AddPiece(core.Piece{Kind: core.PieceAnchor, Team: core.TeamPlayer, Pos: core.Pos{R: 2, C: 1}, Armor: 1, MaxArmor: 1})

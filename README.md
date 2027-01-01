@@ -39,6 +39,7 @@
 | [`docs/HANDOFF.md`](docs/HANDOFF.md) | 新会话交接：当前状态、最近验证、关键决策、待排期事项 |
 | [`docs/RULES.md`](docs/RULES.md) | 规则裁决与完整结算契约 |
 | [`docs/BALANCE.md`](docs/BALANCE.md) | 数值、掉落、定价、Ascension 与无尽缩放表 |
+| [`docs/BOSS_VERIFICATION.md`](docs/BOSS_VERIFICATION.md) | Boss 可通关性、舰队/Ascension 难度评估与 `bosslab` 参考玩家复现方法 |
 | [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) | 第三方 Go 模块、Go 运行时与字体的许可证与声明原文 |
 | [`assets/fonts/README.md`](assets/fonts/README.md) | 内嵌字体版本、校验和、OFL 与缺字说明 |
 | `docs/screenshots/` | 35 张 QA 实测截图 |
@@ -121,10 +122,10 @@ go vet ./...
 ./scripts/qa_tour.sh dist/qa
 ```
 
-覆盖要点（共 99 个 Test 函数）：
+覆盖要点（共 102 个默认 Test 函数；另有 `bosslab` 构建标签评估工具）：
 
 - `internal/core`：12 个必测边界（重甲/潮汐/筑高/视线/降级上限/浮雷等）及遗物、卷轴、Boss 机制与结算顺序边界。
-- `internal/enemy` / `internal/run`：意图规划与移动规则；全遭遇/舰队/Ascension 组建、地图与 12 战流程、存档/解锁/奖励、随机 Bot，以及三 Boss 默认均衡舰队脚本化通关（5/3/6 回合）。
+- `internal/enemy` / `internal/run`：意图规划与移动规则；全遭遇/舰队/Ascension 组建、地图与 12 战流程、存档/解锁/奖励、随机 Bot，三 Boss 默认均衡舰队脚本化通关（5/3/6 回合），以及碎礁之角触发的漩涡吞噬与破浪强攻队漩涡通关脚本。
 - `internal/puzzle` / `internal/game`：每日残局确定性与 BFS；五关教程、字体缺字、40 PNG/16 SFX/2 BGM 解码、文字像素对齐、窄栏文案宽度、玩家预览配色对比度与主菜单续档。
 - QA：`bash scripts/qa_tour.sh dist/qa` 产出 35 张真实 Ebitengine 巡检截图（含 7 类操作预览）。
 
@@ -142,6 +143,7 @@ internal/game/         Ebitengine 表现层（资源、音频、棋盘、动画�
 internal/game/vg/      小型 UI 矢量绘制数值转换封装
 docs/RULES.md          规则裁决与结算契约（含未写死规则的默认设计）
 docs/BALANCE.md        默认数值、掉落、定价、Ascension/无尽缩放表
+docs/BOSS_VERIFICATION.md  Boss 可通关性与难度评估（bosslab 参考玩家）
 docs/HANDOFF.md        新会话交接（状态、验证记录、关键决策、待排期）
 docs/screenshots/      QA 巡检验收截图
 scripts/               构建与 QA 脚本

@@ -138,12 +138,12 @@ internal/game/vg       仅 UI 层使用的矢量 float 包装（不要引入 cor
 6. 如果改了可交付代码/资源：`bash scripts/build.sh` 成功产出 `dist/tidefall.exe` 与 `dist/tidefall-linux-amd64`。
 7. 如果改了 UI/布局/输入/动画：`bash scripts/qa_tour.sh dist/qa` 正常 `exit 0` 并检查相关截图；必要时同步 `docs/screenshots/`。
 
-当前测试资产（共 99 个 Test 函数）：
+当前测试资产（共 102 个 Test 函数；`bosslab` 构建标签下的评估工具不计入）：
 
 - `cmd/tidefall`：WSL 检测与窗口标题回退、默认中文标题。
 - `internal/core`：规则内核（含 12 个必测边界 + 遗物/卷轴/Boss 机制）。
-- `internal/enemy`：意图规划、召唤延后、嗜水/推挤距离、蟹移动。
-- `internal/run`：流程/存档/解锁/奖励兜底、随机 Bot 全状态机、三个 Boss 的脚本化通关测试（`boss_test.go`）。
+- `internal/enemy`：意图规划、召唤延后、嗜水/推挤距离、蟹移动；碎礁之角使漩涡吞噬任意溺死小兵/浮雷。
+- `internal/run`：流程/存档/解锁/奖励兜底、随机 Bot 全状态机、三个 Boss 的脚本化通关测试（均衡舰队；漩涡母体另有破浪强攻队碎礁之角路线，`boss_test.go`）。
 - `internal/puzzle`：确定性、BFS 校验、兜底模板。
 - `internal/game`：5 关教程真实规则流程、字体缺字检查、嵌入资源/音频解码（40 PNG / 16 SFX / 2 BGM）、主菜单续档、优雅退出、文字整数像素对齐、窄栏文案与卡片描述宽度测试、玩家预览配色对比度测试。
 
@@ -160,7 +160,7 @@ internal/game/vg       仅 UI 层使用的矢量 float 包装（不要引入 cor
 - `bash scripts/build.sh`（`REGEN_ICON=1` 仅在图标/清单改动时需要）。
 - 产物：`dist/tidefall.exe`（Windows amd64，`CGO_ENABLED=0 -trimpath -ldflags="-s -w -H=windowsgui"`，内嵌图标 + PerMonitorV2 清单）与 `dist/tidefall-linux-amd64`。
 - 不要提交/保留 `/tmp` 以外的调试配置目录；`dist/qa` 若为临时巡检输出，按需保留或清理，不要覆盖 `docs/screenshots` 以外的正式文档。
-- 已初始化本地 Git 仓库（`main` 分支）；`.gitignore` 忽略 `dist/`、临时文件与本地 replays。UI/教程基线包含 5 关新手教程、35 张 QA 截图与 99 个 Test 函数。
+- 已初始化本地 Git 仓库（`main` 分支）；`.gitignore` 忽略 `dist/`、临时文件与本地 replays。UI/教程基线包含 5 关新手教程、35 张 QA 截图与 102 个默认 Test 函数（另有 `bosslab` 构建标签评估工具）。
 
 ## 7. 棋盘与教程实现约定（2027-01-01 增补）
 

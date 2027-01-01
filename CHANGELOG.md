@@ -29,6 +29,7 @@
 - 新增 `vg.FillPath` / `vg.StrokePath` 路径绘制辅助函数（强制设置 `ColorScale`），新增主菜单退出置位测试与 WSL 窗口标题回退测试。
 - 音效连击动态变调：每个 SFX 启动期预解码后额外生成 ±1 半音 PCM 变体（仍为 44.1kHz 立体声，不创建第二个音频 Context），550ms 内连续触发同名音效时按 +1 → -1 → 原调循环，保持 3 路原调 + 2×2 路变调 Player 轮换。
 - 新手教程扩充为 5 关互动残局：坍塌与推挤、碰撞降级与高地、意图打断与拉偏、跃迁与浮雷连锁、潮汐/重甲/卷轴；第 5 关在教程简单左栏中显示真实卷轴槽，并将 `allowScroll` 按关卡库存开启。
+- 新增可选 Boss 评估工具 `internal/run/bosslab_test.go`（`//go:build bosslab`，普通 `go test ./...` 不编译）：用确定性有限束搜索参考玩家从真实地图/奖励/服务/战斗流程跑完整局，输出各舰队与 Ascension 的 Boss 方案找到率、回合/船壳/棋子成本及未找到方案时的战斗状态；支持 `steady` / `bold` / `scroll` 策略与 JSON 结果导出。
 
 ### Changed
 
@@ -76,6 +77,7 @@
 - 修复 `IntentLeapPush` 棋盘预览使用 `Path[last]` 与内核 `Path[0]` 契约不一致；抽出 `intentLeapLanding` 并测试。
 - 修复 `MoveNoCollapse` 先查占用后判越界、`PickCell` 第二段本体判定过大导致前排抢占后排点击的问题；收紧为 `|dx|≤22, -26<dy≤14` 并补几何单测。
 - 修复教程旧第 2 关“筑高/走位”与潮汐关文案沿用“红框”、教程右栏与左栏重复同一句话、每日残局右栏与快捷键提示重复、`gaze` 意图文案冗余分支等问题；界面术语统一为“潮汐术卷轴/卷轴”。
+- 修复破浪强攻队在漩涡母体缺少稳定伤害来源：持有「碎礁之角」时，任意非 Boss 敌方小兵/浮雷溺死也会触发一次漩涡吞噬（每次 1 HP，浮雷直接入水不额外引爆，坍塌引爆照旧）；原中央 2×2 与汐师直击规则不变。同步更新碎礁之角/Boss 图鉴描述、`docs/RULES.md`、`docs/BALANCE.md`，新增 `TestReefHornRamDrownFeedsVortex`、`TestReefHornAnyDrownFeedsVortex` 与 `TestVortexBossSolvableByReefHornBreaker`；破浪队 A0 漩涡母体方案找到率由 0/97 升至 97/97。
 
 ### Docs
 
@@ -90,9 +92,11 @@
 - 棋盘可读性与教程优化后更新 `README.md`、`AGENTS.md`、`docs/HANDOFF.md` 与 `docs/screenshots/`：教程改为 5 关，QA 截图扩为 28 张，记录 98 个 Test 函数与验证结果。
 - 对比度修复后整批覆盖 `docs/screenshots/` 为 35 张（新增 `29_battle_move_preview` … `35_battle_scroll_raise_preview`），同步更新 `README.md`、`AGENTS.md`、`docs/HANDOFF.md` 的截图数量与验证记录。
 - 移除外部临时修复清单文档；统一素材来源说明为“除 Fusion Pixel 字体外全部图像/音频（含 3 张全幅背景）均由 Google Gemini 生成”；精简重写 `docs/HANDOFF.md`，更新 `README.md` 测试概览与 `assets/ASSETS_INDEX.md` 的过时字体/绘制描述，并同步 `AGENTS.md` 测试基线为 99 个。
+- 新增 `docs/BOSS_VERIFICATION.md` 并在 `README.md` 文档索引、`docs/HANDOFF.md` 最近验证/已知边界中登记：记录碎礁之角修复前后参考玩家 A0 100 种子主样本、A1–A10 与 A5/A6/A10 小样本、`bold`/`scroll` 敏感性结果、破浪队修复验证与剩余渊潮之眼观察点；同步 `bosslab` 复现命令。`README.md` 与 `AGENTS.md` 测试基线更新为 102 个默认 Test 函数。
 
 ### Verification
 
+- 2027-01-01 Boss 可通关性评估与碎礁之角修复复测：`go test -tags bosslab ./internal/run -run TestBossLab -count=1 -v`（修复后 A0 四舰队各 100 种子；均衡 A0–A10 各 10 种子；四舰队 A5/A6/A10 各 10 种子；`bold` 20 种子与破浪 `scroll` 10 种子敏感性）；`go test -count=1 ./...`、`go test -race -count=1 ./internal/enemy/... ./internal/run/...`、`go vet ./...`、`go vet -tags bosslab ./internal/run` 通过；`bash scripts/build.sh` 通过；`bash scripts/qa_tour.sh /tmp/opencode/qa-bossfix` 产出 35 张 PNG（目视三 Boss 场景与图鉴）。结果：A0 均衡 98/100、破浪 90/100、控潮 97/100、守望 100/100 完整通关；破浪漩涡母体修复后 97/97（修复前 0/97），巨钳 97/100、渊潮之眼 90/97（`bold` 20 种子下破浪 19/20、眼 19/19 平均 7.6 回合；`scroll` 10/10）；未做真实输入整场 Boss 通关与人工手感验收。
 - 2027-01-01 全场景可读性复核：`go test -count=1 ./...`、`go test -race -count=1 ./internal/game/...`、`go vet ./...` 通过；`bash scripts/qa_tour.sh /tmp/opencode/qa-color` 产出 35 张 PNG 并目视检查 01–35 全量截图（重点 05/13/14/16/19/20/24/28/32）；`bash scripts/build.sh` 生成 `dist/tidefall.exe`（28,757,504 字节）与 `dist/tidefall-linux-amd64`（28,004,615 字节）。
 - 2027-01-01 文档整理与全量复验：`go test -count=1 ./...`、`go test -race -count=1 ./...`、`go vet ./...` 全部通过（99 个 Test 函数）；确认外部修复清单已移除且仓库内无残留引用。
 - 2027-01-01 玩家操作框与预览箭头对比度修复：`go test -count=1 ./...`（99 个 Test 函数，新增 `TestPlayerPreviewColorsContrastWithDarkBacking`）、`go test -race -count=1 ./internal/game/...` 与 `go vet ./...` 全绿；`bash scripts/qa_tour.sh /tmp/opencode/qa-contrast` 产出 35 张 PNG 并目视核对 05/06 及 29–35 中候选框、悬停金框、移动/推挤/水流/卷轴箭头与落点框的暗色衬底；`bash scripts/build.sh` 生成 `dist/tidefall.exe`（28,756,480 字节）与 `dist/tidefall-linux-amd64`（28,000,519 字节）。

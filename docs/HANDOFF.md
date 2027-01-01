@@ -7,11 +7,12 @@
 - 工作区：`/home/kanomahoro/projects/tidefall`（本地 Git 仓库，`main` 分支）；版本号 `internal/game/scene_main_menu.go` 的 `Version = "v1.0.0"`。
 - 工具链：Go `1.27.5`、Ebitengine `v2.10.7`、`golang.org/x/image v0.49.0`；发布构建 `CGO_ENABLED=0`。
 - M1–M4 已全部落地：规则内核与内容系统、三幕 Run 与三 Boss、每日残局、五关教程、UI/动画/音频、存读档、QA 巡检与双平台单文件产物。
-- 规模与验证：**99 个 Test 函数**全绿；`scripts/qa_tour.sh` 产出 **35 张** QA 截图（`docs/screenshots/`）。
+- 规模与验证：**102 个默认 Test 函数**全绿（另有 `bosslab` 构建标签评估工具）；`scripts/qa_tour.sh` 产出 **35 张** QA 截图（`docs/screenshots/`）。
 - 当前 `dist/` 产物：`tidefall.exe`（Windows amd64，28,757,504 B，含图标 + PerMonitorV2 清单 + `.rsrc`）与 `tidefall-linux-amd64`（28,004,615 B）。
 
 ## 2. 最近验证（2027-01-01）
 
+- **Boss 可通关性与碎礁之角修复复测（`bosslab`）**：新增构建标签评估工具 `internal/run/bosslab_test.go` 与报告 `docs/BOSS_VERIFICATION.md`。修复「碎礁之角」持有者使任意非 Boss 小兵/浮雷溺死触发漩涡吞噬后，破浪队 A0 漩涡母体由 0/97 升至 **97/97**；修复后 A0 100 种子/舰队完整通关：均衡 98/100、破浪 90/100、控潮 97/100、守望 100/100（均无实际战败，stall 为搜索未找到方案）。剩余观察点：破浪队巨钳 97/100、渊潮之眼 90/97（steady 平均 20.3 回合；`bold` 19/19 平均 7.6 回合；`scroll` 10/10），以及 A6/A8–A10 小样本压力；QA 巡检 35 张（含三 Boss 场景）通过；真实点击整场 Boss 通关与人工手感仍未验收。
 - 全量测试：`go test -count=1 ./...`、`go test -race -count=1 ./...`、`go vet ./...` 全部通过。
 - 对比度与预览：玩家候选格改亮蓝双层描边、悬停框改金色双层描边、全部玩家预览箭头/落点框增加 `ColDeepDark` 衬底；新增 `TestPlayerPreviewColorsContrastWithDarkBacking`。
 - 全场景实机图复核：禁用按钮/次要提示提亮，涨潮预警与敌方意图目标框统一加暗色衬底（保留悬停聚焦压暗）；QA `bash scripts/qa_tour.sh /tmp/opencode/qa-color` `exit=0` 产出 35 张 PNG，已全量目视并覆盖 `docs/screenshots/`。
@@ -57,14 +58,14 @@
 
 - 单元/集成：`cmd/tidefall`、`internal/core`（基础/高级/更多边界）、`internal/enemy`、`internal/run`（流程/存档/Bot/三 Boss 脚本）、`internal/puzzle`、`internal/game`（教程五关、字体、资源/音频、主菜单、UI 宽度/取整、预览配色对比度）。
 - QA 巡检（非 Go test，真实 Ebitengine）：`bash scripts/qa_tour.sh <输出目录>` 共 35 步/张，覆盖主界面、舰队、海图、战斗/选子/筑高、结算/奖励/刻印/避风港/每日/图鉴/解锁/设置、教程 1 与 5 关、三 Boss、暂停/敌方回合、通关页、神龛、失败结算，以及 29–35 号 7 类操作预览；使用 `TIDEFALL_QA_TOUR` 自动退出。
-- 自动化命令：`go test ./...`、`go test -race ./internal/core/...`（或全部内部包）、`go vet ./...`、`bash scripts/build.sh`、`bash scripts/qa_tour.sh dist/qa`。
+- 自动化命令：`go test ./...`、`go test -race ./internal/core/...`（或全部内部包）、`go vet ./...`、`bash scripts/build.sh`、`bash scripts/qa_tour.sh dist/qa`；Boss 评估用 `go test -tags bosslab ./internal/run -run TestBossLab -count=1 -v`（参数见 `docs/BOSS_VERIFICATION.md`，默认测试不编译）。
 
 ## 6. 已知边界、环境与待办
 
 - **Windows 真机未验收**：`dist/tidefall.exe` 仅交叉编译并静态确认 `.rsrc`、`CGO_ENABLED=0`；尚未在真实 Windows 10/11 验证图标、DPI 缩放、F11、音频与 `%AppData%\tidefall\`。
 - **Linux 运行依赖**：静态 ELF 仅依赖 `libc/libdl/libpthread`；运行需显示服务（X11/XWayland）与 OpenGL（`libX11.so.6`、`libGL.so.1` 或 `libGLX.so.0`）及推荐 X11 扩展库（`libXcursor/Xi/Xinerama/Xrandr/Xrender/Xext`）。音频首选用 PulseAudio/PipeWire（纯 Go 客户端，不需 `libpulse`）；ALSA `libasound.so.2` 仅为可选回退。无音频设备可无声运行，纯 headless 无显示则无法运行。
 - **AI 生成素材说明**：除 `assets/fonts/` 的 Fusion Pixel 字体（OFL 1.1）外，全部图像与音频素材（含三张 `keyart/` 全幅背景）均由 Google Gemini 生成；字体已内嵌并经 `TestFontGlyphCoverage` 检查。
-- **未做人工验收**：人类完整通关（3 幕 12 战 + 无尽 + 高 Ascension）与舰队/高进阶平衡手感尚未系统试玩；现有 Bot 与三 Boss 脚本只覆盖默认均衡舰队主线策略。可选待排期：Windows 真机验收、高进阶平衡调整、更多键盘音量/跳过动画选项。
+- **未做人工验收**：人类完整通关（3 幕 12 战 + 无尽 + 高 Ascension）与舰队/高进阶平衡手感尚未系统试玩；现有 Bot 与三 Boss 脚本覆盖默认均衡舰队，破浪队新增漩涡母体碎礁之角路线测试，但破浪队对渊潮之眼的实际人类体验、A6/A10 破浪压力与高进阶 A8–A10 的方案找到率下降仍需更强搜索/人工复核（`bosslab` 数据均无实际战败）。可选待排期：Windows 真机验收、高进阶平衡调整、更多键盘音量/跳过动画选项。
 - **约定**：悬浮说明固定在棋盘上方说明条；海图五层静态完整展示无横向滚动；QA/手测使用 `/tmp/opencode/...` 临时配置目录，不碰用户真实存档；`dist/` 已忽略，重新运行 `bash scripts/build.sh` 生成。
 
 ## 7. 新会话工作流

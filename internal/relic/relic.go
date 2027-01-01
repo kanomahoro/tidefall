@@ -67,7 +67,7 @@ var relicDefs = []RelicDef{
 	},
 	{
 		ID: core.RelicReefHorn, Name: "碎礁之角", Category: CategoryImpact, Rarity: "common",
-		Desc: "把目标从平地撞向高地时，高地直接碎成深水（可越过单次只降 1 级的限制）。", Icon: "relics/relic_impact.png",
+		Desc: "把目标撞向高地时直接碎成深水（无视单次降级上限）；敌方小兵/浮雷溺死时被漩涡吞噬。", Icon: "relics/relic_impact.png",
 	},
 	{
 		ID: core.RelicBloodcharge, Name: "嗜血冲锋", Category: CategoryImpact, Rarity: "rare",

@@ -221,6 +221,69 @@ func TestPincerBossSolvableBalancedScript(t *testing.T) {
 	}
 }
 
+// TestVortexBossSolvableByReefHornBreaker verifies the Wave-less Breaker fleet
+// has a concrete solution: Reef Horn turns the crab/mine chain drownings into
+// Vortex damage, and a second-round pull finishes the boss.
+func TestVortexBossSolvableByReefHornBreaker(t *testing.T) {
+	save := DefaultSave()
+	save.UnlockedFleets = append(save.UnlockedFleets, string(FleetBreaker))
+	r, err := StartRun(save, FleetBreaker, 0, 1097)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Act = 2
+	r.Map = NewActMap(r.Seed, 2, 0)
+	bossID := r.Map.Layers[4][0]
+	node, _ := r.Map.Node(bossID)
+	bs, _, err := BuildEncounterBattle(r, node)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Position = bossID
+	r.Battle = bs
+	r.Phase = PhaseBattle
+	st := &r.Battle.State
+	var ramID, skipID, crabID int
+	for _, p := range st.Pieces {
+		switch p.Kind {
+		case core.PieceRam:
+			if ramID == 0 {
+				ramID = p.ID
+			}
+		case core.PieceSkip:
+			skipID = p.ID
+		case core.PieceCrab:
+			crabID = p.ID
+		}
+	}
+	if ramID == 0 || skipID == 0 || crabID == 0 {
+		t.Fatalf("missing pieces ram=%d skip=%d crab=%d", ramID, skipID, crabID)
+	}
+	must := func(round int, a core.Action) {
+		t.Helper()
+		if err := applyAndCheck(r, a); err != nil {
+			t.Fatalf("round %d action %s failed: %v", round, a.TypeLabel(), err)
+		}
+	}
+	// R1: Ram shoves the crab into the mine line; the resulting drownings feed
+	// the Vortex through Reef Horn.
+	must(1, core.Action{Type: core.ActionMove, PieceID: ramID, To: core.Pos{R: 3, C: 1}, TargetID: crabID})
+	must(1, core.Action{Type: core.ActionEndTurn})
+	if st.Outcome == core.Defeat {
+		t.Fatalf("defeat after R1: %s", st.LossReason)
+	}
+	// R2: Skip steps onto the High perch; the pull clears the remaining boss HP.
+	must(2, core.Action{Type: core.ActionMove, PieceID: skipID, To: core.Pos{R: 5, C: 3}})
+	must(2, core.Action{Type: core.ActionEndTurn})
+	if st.Outcome != core.Victory {
+		t.Fatalf("Breaker Reef Horn script should win on R2, outcome=%v", st.Outcome)
+	}
+	res, err := r.FinishBattle(save)
+	if err != nil || res.Outcome != core.Victory || res.NodeType != NodeBoss || r.Phase != PhaseReward {
+		t.Fatalf("Vortex finish failed: res=%+v err=%v phase=%s", res, err, r.Phase)
+	}
+}
+
 // TestVortexBossSolvableBalancedScript walks a concrete 3-round solution:
 // Wave starts on the High at (5,3), direct-strikes the Vortex ghost across
 // (4,3) each round, and is safely pulled onto (4,3) on round 2 while the pull,

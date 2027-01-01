@@ -59,7 +59,7 @@ var bossDefs = []BossDef{
 	},
 	{
 		Kind: core.PieceVortex, Name: "漩涡母体", Act: 2, Icon: "bosses/boss_vortex.png",
-		Desc: "HP 4，固定占据中央 2×2 深水，免疫普通推挤。把浮雷或敌方小兵推入漩涡，或让汐师水流直击，每次扣 1 HP。每 2 回合向心拉拽全场 1 格。",
+		Desc: "HP 4，固定占据中央 2×2 深水，免疫普通推挤。把浮雷或敌方小兵推入漩涡，或让汐师水流直击，每次扣 1 HP；持有「碎礁之角」时，敌方小兵或浮雷溺死也会被漩涡吞噬。每 2 回合向心拉拽全场 1 格。",
 	},
 	{
 		Kind: core.PieceEye, Name: "渊潮之眼", Act: 3, Icon: "bosses/boss_eye.png",
@@ -495,11 +495,19 @@ func onWaterEntry(e *core.Engine, victim *core.Piece, dest core.Pos, cause core.
 	if victim == nil || !victim.Alive {
 		return false
 	}
-	// Vortex boss feeding.
+	// Vortex boss feeding. Normally only units entering the central 2x2
+	// footprint are consumed. Reef Horn broadens this to any drowning of a
+	// non-boss enemy/mine, giving the Wave-less Breaker fleet a reliable way
+	// to damage the Act 2 boss through the shoves and collapses it already
+	// relies on.
 	if vortex := e.State.VortexAlive(); vortex != nil && victim.ID != vortex.ID {
-		if dest.Valid() && e.State.IsVortexCell(dest) && victim.Team != core.TeamPlayer && !isOwnedBoss(victim.Kind) {
-			e.DamageBoss(vortex.ID, 1, "漩涡吞噬")
-			return false // the minion/mine still drowns
+		if victim.Team != core.TeamPlayer && !isOwnedBoss(victim.Kind) {
+			centerFeed := dest.Valid() && e.State.IsVortexCell(dest)
+			hornFeed := e.State.HasRelic(core.RelicReefHorn)
+			if centerFeed || hornFeed {
+				e.DamageBoss(vortex.ID, 1, "漩涡吞噬")
+				return false // the minion/mine still drowns
+			}
 		}
 	}
 	if !isOwnedBoss(victim.Kind) {
